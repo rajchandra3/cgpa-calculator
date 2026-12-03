@@ -94,14 +94,15 @@ test('PWA manifests are valid JSON, reference existing icons, and use non-UTM pw
   }
 });
 
-test('serviceWorker.js uses cgpa-calculator-v29, precaches 25 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=27, analytics.js?v=27, app.js?v=27, and promos.js, and uses SWR + normalized network-first', () => {
+test('serviceWorker.js uses cgpa-calculator-v30, precaches 26 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=27, app.js?v=28, and promos.js, and uses SWR + normalized network-first', () => {
   assert.equal(repoFileExists('src/css/vendor/pico.min.css'), true, 'Missing src/css/vendor/pico.min.css on disk');
   assert.equal(repoFileExists('src/js/ads-manager.js'), true, 'Missing src/js/ads-manager.js on disk');
   assert.equal(repoFileExists('src/js/promos.js'), true, 'Missing src/js/promos.js on disk');
+  assert.equal(repoFileExists('src/js/ad-slot-collapse.js'), true, 'Missing src/js/ad-slot-collapse.js on disk');
   assert.equal(repoFileExists('src/images/icons/icon-96x96.png'), true, 'Missing src/images/icons/icon-96x96.png on disk');
 
   const swSource = readRepoFile('serviceWorker.js');
-  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v29'/);
+  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v30'/);
   assert.match(swSource, /caches\.delete/);
   assert.match(swSource, /event\.request\.method !== 'GET'/);
   assert.match(swSource, /requestUrl\.pathname\.startsWith\('\/src\/'\)/);
@@ -113,12 +114,13 @@ test('serviceWorker.js uses cgpa-calculator-v29, precaches 25 existing assets in
   assert.ok(arrayMatch, 'PRECACHE_URLS array must exist in serviceWorker.js');
 
   const urls = Array.from(arrayMatch[1].matchAll(/'([^']+)'/g), (m) => m[1]);
-  assert.equal(urls.length, 25);
+  assert.equal(urls.length, 26);
   assert.equal(urls.includes('/src/css/vendor/pico.min.css'), true);
-  assert.equal(urls.includes('/src/css/app.css?v=23'), true);
-  assert.equal(urls.includes('/src/js/app.js?v=27'), true);
+  assert.equal(urls.includes('/src/css/app.css?v=24'), true);
+  assert.equal(urls.includes('/src/js/app.js?v=28'), true);
   assert.equal(urls.includes('/src/js/analytics.js?v=27'), true);
-  assert.equal(urls.includes('/src/js/ads-manager.js?v=27'), true);
+  assert.equal(urls.includes('/src/js/ads-manager.js?v=28'), true);
+  assert.equal(urls.includes('/src/js/ad-slot-collapse.js'), true);
   assert.equal(urls.includes('/quick-cgpa/'), true);
   assert.equal(urls.includes('/expected-marks/'), true);
   assert.equal(urls.includes('/all-semester-cgpa/'), true);
@@ -371,7 +373,7 @@ test('obsolete JS files are deleted and active JS/HTML files meet security and h
   assert.match(appSource, /giscus_viewed/);
   assert.match(appSource, /trackPromotionViewed/);
   assert.match(appSource, /trackPromotionSelected/);
-  assert.match(appSource, /import\('\.\/ads-manager\.js\?v=27'\)/);
+  assert.match(appSource, /import\('\.\/ads-manager\.js\?v=28'\)/);
   assert.match(appSource, /unlockActionAds/);
   assert.match(appSource, /calculateTargetCgpa/);
   assert.doesNotMatch(appSource, /convertCgpaPercentage|percentage-converter/);
@@ -1106,11 +1108,11 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     assert.doesNotMatch(html, /Google\+Sans:wght@[^"']*700/);
     assert.match(html, /Space\+Grotesk/);
     assert.match(html, /\/src\/css\/vendor\/pico\.min\.css/);
-    assert.match(html, /\/src\/css\/app\.css\?v=23/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=27">/);
+    assert.match(html, /\/src\/css\/app\.css\?v=24/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=28">/);
     assert.match(html, /<link rel="modulepreload" href="\/src\/js\/promos\.js">/);
     assert.match(html, /<script src="\/src\/js\/analytics\.js\?v=27" defer fetchpriority="low"><\/script>/);
-    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=27" fetchpriority="high"><\/script>/);
+    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=28" fetchpriority="high"><\/script>/);
     assert.match(html, /ga-disable-G-65WDQ61WWG/);
     assert.match(html, /navigator\.webdriver === true/);
     assert.match(html, /agent_bypass/);
@@ -1172,7 +1174,7 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     assert.doesNotMatch(html, /ad-slot-left-rail/);
     assert.match(
       html,
-      /<section id="announcement-banner" class="announcement-banner ad-slot ad-slot--announcement"[^>]*data-ad-managed="true"[^>]*data-ad-location="announcement-banner"[^>]*data-ad-slot="4654433674"[^>]*data-ad-min-width="1280"[^>]*data-ad-load="eager"[^>]*hidden>/
+      /<section id="announcement-banner" class="announcement-banner ad-slot ad-slot--announcement"[^>]*data-ad-managed="true"[^>]*data-ad-location="announcement-banner"[^>]*data-ad-slot="4654433674"[^>]*data-ad-min-width="1280"[^>]*data-ad-load="eager">/
     );
     assert.match(
       html,
@@ -1193,11 +1195,11 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     assert.equal(adSlotMatches.length, 5, `${page.file} must have strictly 5 .ad-slot containers (announcement, left primary, left secondary, post-calc, footer)`);
     assert.match(
       html,
-      /<section id="ad-slot-optin" class="ad-slot ad-slot--optin ad-slot--sidebar ad-slot--desktop-only"[^>]*data-ad-managed="true"[^>]*data-ad-location="left-rail-primary"[^>]*data-ad-slot-desktop="7637288848"[^>]*data-ad-format-desktop="vertical"[^>]*data-ad-load="eager"[^>]*hidden>/
+      /<section id="ad-slot-optin" class="ad-slot ad-slot--optin ad-slot--sidebar ad-slot--desktop-only"[^>]*data-ad-managed="true"[^>]*data-ad-location="left-rail-primary"[^>]*data-ad-slot-desktop="7637288848"[^>]*data-ad-format-desktop="vertical"[^>]*data-ad-load="eager">/
     );
     assert.match(
       html,
-      /<section id="ad-slot-left-secondary" class="ad-slot ad-slot--sidebar ad-slot--desktop-only"[^>]*data-ad-managed="true"[^>]*data-ad-location="left-rail-secondary"[^>]*data-ad-slot-desktop="7637288848"[^>]*data-ad-format-desktop="rectangle"[^>]*data-ad-load="lazy"[^>]*hidden>/
+      /<section id="ad-slot-left-secondary" class="ad-slot ad-slot--sidebar ad-slot--desktop-only"[^>]*data-ad-managed="true"[^>]*data-ad-location="left-rail-secondary"[^>]*data-ad-slot-desktop="7637288848"[^>]*data-ad-format-desktop="rectangle"[^>]*data-ad-load="lazy">/
     );
     assert.match(
       html,
@@ -1293,7 +1295,7 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(sitemapHtml, /agent_bypass/);
   assert.match(sitemapHtml, /rc_analytics_optout=1/);
   assert.match(sitemapHtml, /\/src\/js\/analytics\.js\?v=27/);
-  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=27/);
+  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=28/);
   assert.match(
     sitemapHtml,
     /href="https:\/\/rajchandra\.me\?utm_source=cgpa-calculator&amp;utm_medium=footer" target="_blank" rel="noopener"/

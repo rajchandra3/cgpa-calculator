@@ -733,7 +733,7 @@ function initApp() {
   function unlockPostCalcAds(trigger = 'calculation_completed') {
     if (actionAdsUnlocked) return;
     actionAdsUnlocked = true;
-    import('./ads-manager.js?v=27')
+    import('./ads-manager.js?v=28')
       .then((mod) => mod.unlockActionAds({ university: config.id, trigger }))
       .catch(() => {
         actionAdsUnlocked = false;
@@ -2649,7 +2649,7 @@ function initApp() {
     const mountAds = (trigger) => {
       if (started) return;
       started = true;
-      import('./ads-manager.js?v=27')
+      import('./ads-manager.js?v=28')
         .then((mod) => {
           mod.initManagedAds({ university: config.id, trigger });
         })

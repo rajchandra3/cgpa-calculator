@@ -1,3 +1,5 @@
+import { collapseSlotWithoutShift } from './ad-slot-collapse.js';
+
 export const AD_CLIENT = 'ca-pub-8598751574376549';
 export const PRODUCTION_HOST = 'cgpa-calculator.rajchandra.me';
 export const ADSENSE_SCRIPT_SRC =
@@ -6,6 +8,7 @@ export const GPT_SCRIPT_SRC = 'https://securepubads.g.doubleclick.net/tag/js/gpt
 export const AD_PREF_STORAGE_KEY = 'cgpa_ad_optin';
 export const AD_HIDE_UNTIL_STORAGE_KEY = 'cgpa_ad_hide_until';
 export const AD_FREE_TTL_MS = 24 * 60 * 60 * 1000;
+export const ADS_BLOCKED_SESSION_KEY = 'cgpa_ads_blocked';
 export const REWARDED_AD_UNIT_PATH = '';
 
 const mountedSlots = new WeakSet();
@@ -241,8 +244,7 @@ function observeAdStatus(insEl, slotEl, meta, win) {
       startViewabilityOnce();
       observer.disconnect();
     } else if (status === 'unfilled') {
-      slotEl.classList.remove('is-loading');
-      slotEl.classList.add('is-unfilled');
+      collapseSlotWithoutShift(slotEl, win);
       trackAdEvent(win, 'ad_slot_unfilled', { ...meta, reason: 'no_fill' });
       observer.disconnect();
     }
@@ -318,10 +320,17 @@ function renderPreviewSlot(slotEl, doc, slotId, viewportWidth) {
   mountIntoFrame(slotEl, box);
 }
 
+function rememberAdsBlocked(win) {
+  try {
+    win?.sessionStorage?.setItem(ADS_BLOCKED_SESSION_KEY, '1');
+  } catch {
+    // Ignore blocked storage
+  }
+}
+
 function markSlotBlocked(slotEl, meta, win) {
-  slotEl.classList.remove('is-loading');
-  slotEl.classList.add('is-unfilled');
-  slotEl.hidden = true;
+  rememberAdsBlocked(win);
+  collapseSlotWithoutShift(slotEl, win);
   trackAdEvent(win, 'ad_slot_unfilled', {
     ...meta,
     reason: 'script_blocked',
