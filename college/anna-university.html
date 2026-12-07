@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <script>try{var s=localStorage.getItem('color-scheme')||localStorage.getItem('ui_theme')||localStorage.getItem('theme');if(s==='light'||s==='dark'){document.querySelector('meta[name="color-scheme"]').content=s;document.documentElement.dataset.theme=s;}}catch(e){}</script>
+  <script>try{var u=Number(localStorage.getItem('cgpa_ad_hide_until'));if(u>Date.now()||sessionStorage.getItem('cgpa_ads_blocked')==='1'){document.documentElement.dataset.ads='off';}}catch(e){}</script>
 
   <title>Anna University CGPA Calculator | GPA &amp; Cumulative CGPA</title>
   <meta name="description" content="Calculate Anna University semester GPA and cumulative CGPA using official 10-point grade credits. Over 1M+ views since 2017 and trusted by VIT &amp; engineering students across India for over 9+ years.">
@@ -188,8 +189,8 @@
   </script>
 
   <link rel="stylesheet" href="/src/css/vendor/pico.min.css">
-  <link rel="stylesheet" href="/src/css/app.css?v=23">
-  <link rel="modulepreload" href="/src/js/app.js?v=27">
+  <link rel="stylesheet" href="/src/css/app.css?v=24">
+  <link rel="modulepreload" href="/src/js/app.js?v=28">
   <link rel="modulepreload" href="/src/js/math.js">
   <link rel="modulepreload" href="/src/js/universities.js">
   <link rel="modulepreload" href="/src/js/promos.js">
@@ -220,7 +221,7 @@
   </header>
 
   <main id="main-content" class="page-main">
-    <section id="announcement-banner" class="announcement-banner ad-slot ad-slot--announcement" aria-label="Announcement" data-ad-managed="true" data-ad-location="announcement-banner" data-ad-slot="4654433674" data-ad-format="horizontal" data-ad-min-width="1280" data-ad-load="eager" hidden>
+    <section id="announcement-banner" class="announcement-banner ad-slot ad-slot--announcement" aria-label="Announcement" data-ad-managed="true" data-ad-location="announcement-banner" data-ad-slot="4654433674" data-ad-format="horizontal" data-ad-min-width="1280" data-ad-load="eager">
       <div class="ad-slot-bar">
         <span class="ad-label">Advertisement</span>
       </div>
@@ -359,14 +360,14 @@
       </div>
 
       <aside class="workspace-left" aria-label="Display ads">
-        <section id="ad-slot-optin" class="ad-slot ad-slot--optin ad-slot--sidebar ad-slot--desktop-only" aria-label="Advertisement" data-ad-managed="true" data-ad-location="left-rail-primary" data-ad-slot-desktop="7637288848" data-ad-format-desktop="vertical" data-ad-load="eager" hidden>
+        <section id="ad-slot-optin" class="ad-slot ad-slot--optin ad-slot--sidebar ad-slot--desktop-only" aria-label="Advertisement" data-ad-managed="true" data-ad-location="left-rail-primary" data-ad-slot-desktop="7637288848" data-ad-format-desktop="vertical" data-ad-load="eager">
           <div class="ad-slot-bar">
             <span class="ad-label">Advertisement</span>
           </div>
           <div class="ad-frame"></div>
         </section>
 
-        <section id="ad-slot-left-secondary" class="ad-slot ad-slot--sidebar ad-slot--desktop-only" aria-label="Advertisement" data-ad-managed="true" data-ad-location="left-rail-secondary" data-ad-slot-desktop="7637288848" data-ad-format-desktop="rectangle" data-ad-load="lazy" hidden>
+        <section id="ad-slot-left-secondary" class="ad-slot ad-slot--sidebar ad-slot--desktop-only" aria-label="Advertisement" data-ad-managed="true" data-ad-location="left-rail-secondary" data-ad-slot-desktop="7637288848" data-ad-format-desktop="rectangle" data-ad-load="lazy">
           <div class="ad-slot-bar">
             <span class="ad-label">Advertisement</span>
           </div>
@@ -425,6 +426,6 @@
   </footer>
 
   <script src="/src/js/analytics.js?v=27" defer fetchpriority="low"></script>
-  <script type="module" src="/src/js/app.js?v=27" fetchpriority="high"></script>
+  <script type="module" src="/src/js/app.js?v=28" fetchpriority="high"></script>
 </body>
 </html>

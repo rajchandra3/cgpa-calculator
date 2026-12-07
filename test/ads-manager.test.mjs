@@ -5,6 +5,7 @@ import {
   AD_CLIENT,
   AD_FREE_TTL_MS,
   AD_HIDE_UNTIL_STORAGE_KEY,
+  ADS_BLOCKED_SESSION_KEY,
   AD_PREF_STORAGE_KEY,
   ADSENSE_SCRIPT_SRC,
   GPT_SCRIPT_SRC,
@@ -1130,4 +1131,28 @@ test('Blocked AdSense script immediately reports script_blocked on later lazy/ac
   fastEnv.headChildren[0].dispatchEvent('load');
   assert.equal(fastEnv.trackEvents.some((e) => e.name === 'ad_slot_filled'), true);
   assert.equal(fastEnv.intersectionObservers.length, 1);
+});
+
+test('Blocked AdSense script is remembered for the session so later pages hide slots before paint', () => {
+  const slot = createOptInSlot();
+  const env = createEnvironment({ slot, width: 1440, withObservers: false });
+  const sessionMap = new Map();
+  env.win.sessionStorage = { setItem: (k, v) => sessionMap.set(k, v) };
+
+  activateOptInAd({ doc: env.doc, win: env.win });
+  env.headChildren[0].dispatchEvent('error');
+
+  assert.equal(sessionMap.get(ADS_BLOCKED_SESSION_KEY), '1');
+  assert.equal(slot.slotEl.classList.contains('is-unfilled'), true);
+
+  const blockedStorageSlot = createOptInSlot();
+  const blockedStorageEnv = createEnvironment({ slot: blockedStorageSlot, width: 1440, withObservers: false });
+  blockedStorageEnv.win.sessionStorage = {
+    setItem() {
+      throw new Error('blocked');
+    },
+  };
+  activateOptInAd({ doc: blockedStorageEnv.doc, win: blockedStorageEnv.win });
+  assert.doesNotThrow(() => blockedStorageEnv.headChildren[0].dispatchEvent('error'));
+  assert.equal(blockedStorageSlot.slotEl.hidden, true);
 });

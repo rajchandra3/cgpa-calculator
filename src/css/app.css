@@ -1167,7 +1167,7 @@ button.btn.btn-remove:active:not(:disabled, [aria-disabled="true"]) {
 }
 
 .comments-desc {
-  margin: 0 0 0.75rem;
+  margin: 0 0 1.25rem;
   font-size: var(--text-sm);
   color: var(--text-muted);
   line-height: 1.45;
@@ -1180,6 +1180,10 @@ iframe.giscus-frame {
   max-width: 100%;
   min-width: 0;
   display: block;
+}
+
+.giscus-host {
+  min-block-size: 349px;
 }
 
 .comments-footnote {
@@ -1381,6 +1385,10 @@ iframe.giscus-frame {
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
+}
+
+:root[data-ads="off"] .ad-slot[data-ad-managed="true"] {
+  display: none !important;
 }
 
 /* Wow-Moment Personal / Affiliate Promo */
@@ -1813,6 +1821,10 @@ details.faq-item > p {
   .ad-slot--optin .ad-frame,
   .ad-slot--sidebar .ad-frame {
     min-block-size: 250px;
+  }
+
+  .ad-slot--optin .ad-frame {
+    min-block-size: 600px;
   }
 
   .ad-slot--post-calc .ad-frame,
