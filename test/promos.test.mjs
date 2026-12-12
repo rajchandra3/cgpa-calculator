@@ -72,12 +72,19 @@ test('TAB_ALIASES and PERSONAL_PROMOS expose frozen rule definitions and default
   assert.deepEqual(TAB_ALIASES['all-sem'], ['fc']);
   assert.deepEqual(TAB_ALIASES['expected-marks'], ['ec']);
 
-  assert.equal(PERSONAL_PROMOS.length, 4);
+  assert.equal(PERSONAL_PROMOS.length, 5);
   const day20 = PERSONAL_PROMOS.find((p) => p.id === 'personal-day20');
   assert.equal(day20.enabled, true);
   assert.equal(
     day20.ctaUrl,
     'https://day20.rajchandra.me/students/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=personal_promo'
+  );
+  const colorTile = PERSONAL_PROMOS.find((p) => p.id === 'personal-color-tile');
+  assert.equal(colorTile.enabled, true);
+  assert.equal(colorTile.priority, 100);
+  assert.equal(
+    colorTile.ctaUrl,
+    'https://color-tile.rajchandra.me/daily/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=personal_promo'
   );
   const linkedin = PERSONAL_PROMOS.find((p) => p.id === 'personal-linkedin');
   assert.equal(linkedin.enabled, true);
@@ -260,7 +267,7 @@ test('matchesPromoRule validates enabled flag, URL safety, tabs, universities, r
   assert.equal(matchesPromoRule({ id: 'no-when', ctaUrl: 'https://example.com' }, { tab: 'sc' }), false);
 });
 
-test('matchPromos & pickNextPromo show Day20, LinkedIn, and Twitter to everyone across tabs/scores and shuffle without repeating', () => {
+test('matchPromos & pickNextPromo show Day20, Color Tile, LinkedIn, and Twitter to everyone across tabs/scores and shuffle without repeating', () => {
   assert.equal(PERSONAL_PROMOS_ENABLED, true);
   assert.equal(ANNOUNCEMENT_BANNER.enabled, false);
   assert.equal(ANNOUNCEMENT_BANNER.adFallbackEnabled, true);
@@ -277,7 +284,7 @@ test('matchPromos & pickNextPromo show Day20, LinkedIn, and Twitter to everyone 
     null
   );
 
-  // Every tab and score (0, 6.5, 9.8) matches all 3 active promos (Day20, LinkedIn, Twitter)
+  // Every tab and score (0, 6.5, 9.8) matches all 4 active promos (Day20, Color Tile, LinkedIn, Twitter)
   for (const ctx of [
     { tab: 'sc', university: 'vit', result: 0, credits: 4 },
     { tab: 'gc', university: 'anna', result: 6.5, credits: 80 },
@@ -287,7 +294,7 @@ test('matchPromos & pickNextPromo show Day20, LinkedIn, and Twitter to everyone 
     const matched = matchPromos(ctx);
     assert.deepEqual(
       matched.map((p) => p.id),
-      ['personal-day20', 'personal-linkedin', 'personal-twitter']
+      ['personal-day20', 'personal-color-tile', 'personal-linkedin', 'personal-twitter']
     );
     assert.equal(matchPromo(ctx)?.id, 'personal-day20');
   }
@@ -308,19 +315,19 @@ test('matchPromos & pickNextPromo show Day20, LinkedIn, and Twitter to everyone 
       PERSONAL_PROMOS,
       new Set(['personal-day20'])
     ).map((p) => p.id),
-    ['personal-linkedin', 'personal-twitter']
+    ['personal-color-tile', 'personal-linkedin', 'personal-twitter']
   );
   assert.equal(
     pickNextPromo(
       { tab: 'gc', university: 'vit', result: 7.5 },
-      { dismissedIds: ['personal-day20', 'personal-linkedin', 'personal-twitter'] }
+      { dismissedIds: ['personal-day20', 'personal-color-tile', 'personal-linkedin', 'personal-twitter'] }
     ),
     null
   );
   assert.equal(
     pickNextPromo(
       { tab: 'gc', university: 'vit', result: 7.5 },
-      { dismissedIds: ['personal-day20', 'personal-linkedin'] }
+      { dismissedIds: ['personal-day20', 'personal-color-tile', 'personal-linkedin'] }
     )?.id,
     'personal-twitter'
   );
@@ -340,7 +347,7 @@ test('matchPromos & pickNextPromo show Day20, LinkedIn, and Twitter to everyone 
     { tab: 'sc', university: 'vit', result: 7.0 },
     { lastPromoId: first.id, random: () => 0 }
   );
-  assert.equal(second.id, 'personal-linkedin');
+  assert.equal(second.id, 'personal-color-tile');
   assert.notEqual(second.id, first.id);
 
   const third = pickNextPromo(
@@ -356,7 +363,7 @@ test('matchPromos & pickNextPromo show Day20, LinkedIn, and Twitter to everyone 
       { tab: 'sc', university: 'vit', result: 7.0 },
       { lastPromoId: 'personal-day20', random: () => Number.NaN }
     )?.id,
-    'personal-linkedin'
+    'personal-color-tile'
   );
   assert.equal(
     pickNextPromo(

@@ -63,6 +63,22 @@ export const PERSONAL_PROMOS = Object.freeze([
     ctaUrl: 'https://day20.rajchandra.me/students/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=personal_promo',
   }),
   Object.freeze({
+    id: 'personal-color-tile',
+    enabled: true,
+    priority: 100,
+    when: Object.freeze({
+      tabs: Object.freeze(['*']),
+      universities: Object.freeze(['*']),
+      result: Object.freeze({ gte: 0 }),
+    }),
+    badge: 'Study Break',
+    disclosure: 'By Raj Chandra',
+    title: 'Take a 60-second Color Tile 3D study break',
+    body: 'Match target RGB shades in 3D space between study blocks. Built by the creator of this calculator.',
+    ctaLabel: 'Play Color Tile 3D ↗',
+    ctaUrl: 'https://color-tile.rajchandra.me/daily/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=personal_promo',
+  }),
+  Object.freeze({
     id: 'personal-linkedin',
     enabled: true,
     priority: 100,

@@ -13,7 +13,8 @@ import {
   renderPersonalPromo,
   resolveAnnouncementBanner,
   resolvePromoAffiliation,
-} from './promos.js';
+} from './promos.js?v=2';
+import { initColorTileFunnel } from './color-tile-funnel.js';
 
 const THEME_STORAGE_KEY = 'color-scheme';
 const UI_VERSION_STORAGE_KEY = 'cgpa_ui_version';
@@ -711,6 +712,7 @@ function initApp() {
   const startedCalculators = new Set();
   const calcStartTimes = new Map();
   let actionAdsUnlocked = false;
+  let colorTileFunnel = null;
 
   function markCalculatorInputStarted(tab) {
     if (!tab || startedCalculators.has(tab)) return;
@@ -784,6 +786,7 @@ function initApp() {
       session_calc_index: sessionCalcIndex,
       time_to_calc_ms: timeToCalcMs,
     });
+    colorTileFunnel?.notifyCalculationCompleted?.();
   }
 
   function recordCalculation(tab, eventName, payload, score, { isSubmit = false, signature = '' } = {}) {
@@ -2792,6 +2795,16 @@ function initApp() {
       safeSessionSet(SESSION_DWELL_KEY, String(dwellSec));
     });
   }
+
+  colorTileFunnel = initColorTileFunnel({
+    university: config.id,
+    contentGroup:
+      typeof bootCtx.content_group === 'string' && bootCtx.content_group
+        ? bootCtx.content_group
+        : `${config.id}_${pageTab}`,
+    track: trackEvent,
+    trackPromotionSelected: (params) => window.trackPromotionSelected?.(params),
+  });
 
   initAnnouncementBanner();
   initGiscusComments();

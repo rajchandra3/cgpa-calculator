@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cgpa-calculator-v30';
+const CACHE_NAME = 'cgpa-calculator-v31';
 
 const PRECACHE_URLS = [
   '/',
@@ -11,14 +11,15 @@ const PRECACHE_URLS = [
   '/college/ktu.html',
   '/college/srm.html',
   '/src/css/vendor/pico.min.css',
-  '/src/css/app.css?v=24',
-  '/src/js/app.js?v=28',
+  '/src/css/app.css?v=25',
+  '/src/js/app.js?v=29',
   '/src/js/math.js',
   '/src/js/universities.js',
-  '/src/js/analytics.js?v=27',
+  '/src/js/analytics.js?v=28',
   '/src/js/ads-manager.js?v=28',
   '/src/js/ad-slot-collapse.js',
-  '/src/js/promos.js',
+  '/src/js/promos.js?v=2',
+  '/src/js/color-tile-funnel.js',
   '/manifest/vit.json',
   '/manifest/anna.json',
   '/manifest/ktu.json',

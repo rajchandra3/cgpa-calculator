@@ -94,15 +94,16 @@ test('PWA manifests are valid JSON, reference existing icons, and use non-UTM pw
   }
 });
 
-test('serviceWorker.js uses cgpa-calculator-v30, precaches 26 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=27, app.js?v=28, and promos.js, and uses SWR + normalized network-first', () => {
+test('serviceWorker.js uses cgpa-calculator-v31, precaches 27 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=28, app.js?v=29, promos.js?v=2, and color-tile-funnel.js, and uses SWR + normalized network-first', () => {
   assert.equal(repoFileExists('src/css/vendor/pico.min.css'), true, 'Missing src/css/vendor/pico.min.css on disk');
   assert.equal(repoFileExists('src/js/ads-manager.js'), true, 'Missing src/js/ads-manager.js on disk');
   assert.equal(repoFileExists('src/js/promos.js'), true, 'Missing src/js/promos.js on disk');
   assert.equal(repoFileExists('src/js/ad-slot-collapse.js'), true, 'Missing src/js/ad-slot-collapse.js on disk');
+  assert.equal(repoFileExists('src/js/color-tile-funnel.js'), true, 'Missing src/js/color-tile-funnel.js on disk');
   assert.equal(repoFileExists('src/images/icons/icon-96x96.png'), true, 'Missing src/images/icons/icon-96x96.png on disk');
 
   const swSource = readRepoFile('serviceWorker.js');
-  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v30'/);
+  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v31'/);
   assert.match(swSource, /caches\.delete/);
   assert.match(swSource, /event\.request\.method !== 'GET'/);
   assert.match(swSource, /requestUrl\.pathname\.startsWith\('\/src\/'\)/);
@@ -114,11 +115,11 @@ test('serviceWorker.js uses cgpa-calculator-v30, precaches 26 existing assets in
   assert.ok(arrayMatch, 'PRECACHE_URLS array must exist in serviceWorker.js');
 
   const urls = Array.from(arrayMatch[1].matchAll(/'([^']+)'/g), (m) => m[1]);
-  assert.equal(urls.length, 26);
+  assert.equal(urls.length, 27);
   assert.equal(urls.includes('/src/css/vendor/pico.min.css'), true);
-  assert.equal(urls.includes('/src/css/app.css?v=24'), true);
-  assert.equal(urls.includes('/src/js/app.js?v=28'), true);
-  assert.equal(urls.includes('/src/js/analytics.js?v=27'), true);
+  assert.equal(urls.includes('/src/css/app.css?v=25'), true);
+  assert.equal(urls.includes('/src/js/app.js?v=29'), true);
+  assert.equal(urls.includes('/src/js/analytics.js?v=28'), true);
   assert.equal(urls.includes('/src/js/ads-manager.js?v=28'), true);
   assert.equal(urls.includes('/src/js/ad-slot-collapse.js'), true);
   assert.equal(urls.includes('/quick-cgpa/'), true);
@@ -126,7 +127,8 @@ test('serviceWorker.js uses cgpa-calculator-v30, precaches 26 existing assets in
   assert.equal(urls.includes('/all-semester-cgpa/'), true);
   assert.equal(urls.includes('/target-cgpa/'), true);
   assert.equal(urls.includes('/percentage-converter/'), false);
-  assert.equal(urls.includes('/src/js/promos.js'), true);
+  assert.equal(urls.includes('/src/js/promos.js?v=2'), true);
+  assert.equal(urls.includes('/src/js/color-tile-funnel.js'), true);
   assert.equal(urls.includes('/src/images/icons/icon-96x96.png'), true);
 
   for (const urlPath of urls) {
@@ -306,6 +308,7 @@ test('obsolete JS files are deleted and active JS/HTML files meet security and h
     'src/js/math.js',
     'src/js/analytics.js',
     'src/js/promos.js',
+    'src/js/color-tile-funnel.js',
     'src/js/app.js',
     'src/js/ads-manager.js',
   ];
@@ -314,6 +317,7 @@ test('obsolete JS files are deleted and active JS/HTML files meet security and h
     'src/js/math.js',
     'src/js/analytics.js',
     'src/js/promos.js',
+    'src/js/color-tile-funnel.js',
     'src/js/app.js',
   ];
 
@@ -388,7 +392,9 @@ test('obsolete JS files are deleted and active JS/HTML files meet security and h
   assert.match(appSource, /form_validation_error/);
   assert.match(appSource, /entry_source/);
   assert.match(appSource, /ga-disable-G-65WDQ61WWG/);
-  assert.match(appSource, /from '\.\/promos\.js'/);
+  assert.match(appSource, /from '\.\/promos\.js\?v=2'/);
+  assert.match(appSource, /from '\.\/color-tile-funnel\.js'/);
+  assert.match(appSource, /initColorTileFunnel/);
   assert.doesNotMatch(appSource, /scheduleAdsManager/);
   assert.match(appSource, /contribute_clicked/);
   assert.match(appSource, /promo_shown/);
@@ -751,6 +757,8 @@ test('analytics.js suppresses GA4 & Mixpanel on non-prod/webdriver, supports ?ga
   assert.equal(prod.gtagCalls.at(-1)[2].transport_type, 'beacon');
   prod.win.track('brand_link_clicked', { destination_path: '/' });
   assert.equal(prod.gtagCalls.at(-1)[2].transport_type, 'beacon');
+  prod.win.track('funnel_sidebar_clicked', { target_app: 'color_tile', cta_variant: 'daily' });
+  assert.equal(prod.gtagCalls.at(-1)[2].transport_type, 'beacon');
 
   // Promotions (view_promotion & select_promotion with items + beacon)
   assert.equal(
@@ -1108,11 +1116,12 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     assert.doesNotMatch(html, /Google\+Sans:wght@[^"']*700/);
     assert.match(html, /Space\+Grotesk/);
     assert.match(html, /\/src\/css\/vendor\/pico\.min\.css/);
-    assert.match(html, /\/src\/css\/app\.css\?v=24/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=28">/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/promos\.js">/);
-    assert.match(html, /<script src="\/src\/js\/analytics\.js\?v=27" defer fetchpriority="low"><\/script>/);
-    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=28" fetchpriority="high"><\/script>/);
+    assert.match(html, /\/src\/css\/app\.css\?v=25/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=29">/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/promos\.js\?v=2">/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/color-tile-funnel\.js">/);
+    assert.match(html, /<script src="\/src\/js\/analytics\.js\?v=28" defer fetchpriority="low"><\/script>/);
+    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=29" fetchpriority="high"><\/script>/);
     assert.match(html, /ga-disable-G-65WDQ61WWG/);
     assert.match(html, /navigator\.webdriver === true/);
     assert.match(html, /agent_bypass/);
@@ -1294,8 +1303,8 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(sitemapHtml, /navigator\.webdriver === true/);
   assert.match(sitemapHtml, /agent_bypass/);
   assert.match(sitemapHtml, /rc_analytics_optout=1/);
-  assert.match(sitemapHtml, /\/src\/js\/analytics\.js\?v=27/);
-  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=28/);
+  assert.match(sitemapHtml, /\/src\/js\/analytics\.js\?v=28/);
+  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=29/);
   assert.match(
     sitemapHtml,
     /href="https:\/\/rajchandra\.me\?utm_source=cgpa-calculator&amp;utm_medium=footer" target="_blank" rel="noopener"/
@@ -1314,7 +1323,7 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(legacyHtml, /rc_analytics_optout=1/);
   assert.match(legacyHtml, /gtag\('set',\s*'user_properties'/);
   assert.doesNotMatch(legacyHtml, /G-8SGELQM6QV/);
-  assert.match(legacyHtml, /\/src\/js\/analytics\.js\?v=27/);
+  assert.match(legacyHtml, /\/src\/js\/analytics\.js\?v=28/);
   assert.match(legacyHtml, /\/legacy\/js\/legacy\.js\?v=24/);
   assert.match(
     legacyHtml,
@@ -1584,6 +1593,11 @@ test('src/css/app.css keeps .row-list single-column at all viewports and cleans 
   assert.doesNotMatch(wideDesktopMq[1], /position:\s*sticky/, 'Wide desktop layout must never stick on desktop');
   assert.match(css, /--text-title:/);
   assert.match(css, /--text-ui:/);
+  assert.match(css, /\.ct-funnel-tab/);
+  assert.match(css, /\.ct-funnel-drawer/);
+  assert.match(css, /\.ct-funnel-pulse/);
+  assert.doesNotMatch(css, /@layer\b/, 'CSS must remain unlayered');
+  assert.doesNotMatch(css, /prefers-color-scheme:\s*dark/, 'Use light-dark() and data-theme tokens only');
   assert.doesNotMatch(css, /font-weight:\s*700/, 'Google Sans must stay at 400/500 with zero heavy 700 weights');
 });
 

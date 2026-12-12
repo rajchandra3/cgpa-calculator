@@ -214,6 +214,7 @@
   var BEACON_EVENTS = {
     promo_clicked: true,
     select_promotion: true,
+    funnel_sidebar_clicked: true,
     contribute_clicked: true,
     discussions_clicked: true,
     announcement_clicked: true,
