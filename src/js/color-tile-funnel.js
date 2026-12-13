@@ -1,6 +1,6 @@
 const FUNNEL_SESSION_NUDGE_KEY = 'cgpa_ct_funnel_nudge_shown';
-const COLOR_TILE_BASE_URL = 'https://color-tile.rajchandra.me/';
-const COLOR_TILE_DAILY_URL = 'https://color-tile.rajchandra.me/daily/';
+const COLOR_TILE_BASE_URL = 'https://games.rajchandra.me/';
+const COLOR_TILE_DAILY_URL = 'https://games.rajchandra.me/daily/';
 
 function sanitizeQueryToken(value, fallback) {
   const cleaned =
@@ -133,11 +133,11 @@ export function initColorTileFunnel({
     class: 'ct-funnel-tab',
     'aria-expanded': 'false',
     'aria-controls': 'ct-funnel-drawer',
-    'aria-label': 'Open Color Tile 3D study break panel',
+    'aria-label': 'Open Study Break games panel',
   });
   const tabEmoji = createEl(doc, 'span', { class: 'ct-funnel-tab-emoji', 'aria-hidden': 'true' }, '🎨');
-  const tabLabel = createEl(doc, 'span', { class: 'ct-funnel-tab-label' }, 'Color Tile 3D');
-  const tabHint = createEl(doc, 'span', { class: 'ct-funnel-tab-hint', 'aria-hidden': 'true' }, 'Study Break ›');
+  const tabLabel = createEl(doc, 'span', { class: 'ct-funnel-tab-label' }, 'Study Break');
+  const tabHint = createEl(doc, 'span', { class: 'ct-funnel-tab-hint', 'aria-hidden': 'true' }, '8 games ›');
   tabBtn.append(tabEmoji, tabLabel, tabHint);
 
   const backdrop = createEl(doc, 'div', {
@@ -176,18 +176,18 @@ export function initColorTileFunnel({
       type: 'button',
       id: 'ct-funnel-close',
       class: 'ct-funnel-close',
-      'aria-label': 'Close Color Tile 3D panel',
+      'aria-label': 'Close Study Break panel',
     },
     '×'
   );
   header.append(brand, closeBtn);
 
-  const title = createEl(doc, 'h2', { id: 'ct-funnel-title', class: 'ct-funnel-title' }, 'Color Tile 3D');
+  const title = createEl(doc, 'h2', { id: 'ct-funnel-title', class: 'ct-funnel-title' }, 'Study Break');
   const copy = createEl(
     doc,
     'p',
     { class: 'ct-funnel-copy' },
-    'Done calculating your grades? Take a 60-second visual reset — match target RGB shades in 3D space between study blocks.'
+    'Done calculating your grades? Take five with a quiet browser game between study blocks.'
   );
 
   const actions = createEl(doc, 'div', { class: 'ct-funnel-actions' });
@@ -203,7 +203,7 @@ export function initColorTileFunnel({
       rel: 'noopener',
       'data-cta-variant': 'daily',
     },
-    'Play Daily Challenge ↗'
+    'Play Color Tile Daily ↗'
   );
 
   const classicCta = createEl(
@@ -217,7 +217,7 @@ export function initColorTileFunnel({
       rel: 'noopener',
       'data-cta-variant': 'classic',
     },
-    'Play 3D Classic Arena ↗'
+    'Browse All 8 Games ↗'
   );
 
   actions.append(dailyCta, classicCta);
@@ -284,7 +284,7 @@ export function initColorTileFunnel({
     });
     emitSelectPromotion({
       promotion_id: 'funnel_color_tile_sidebar',
-      promotion_name: 'Color Tile 3D Study Break',
+      promotion_name: 'Study Break Games',
       creative_name: ctaVariant === 'daily' ? 'Daily Challenge CTA' : 'Classic Arena CTA',
       creative_slot: 'popout_sidebar',
       affiliation: 'raj_chandra',

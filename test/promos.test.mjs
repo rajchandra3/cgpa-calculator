@@ -84,7 +84,7 @@ test('TAB_ALIASES and PERSONAL_PROMOS expose frozen rule definitions and default
   assert.equal(colorTile.priority, 100);
   assert.equal(
     colorTile.ctaUrl,
-    'https://color-tile.rajchandra.me/daily/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=personal_promo'
+    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=personal_promo'
   );
   const linkedin = PERSONAL_PROMOS.find((p) => p.id === 'personal-linkedin');
   assert.equal(linkedin.enabled, true);

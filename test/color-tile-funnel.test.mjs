@@ -208,11 +208,11 @@ test('color-tile-funnel.js has zero innerHTML/unsafe DOM sinks and builds exact 
   const vitUrls = buildColorTileFunnelUrls({ university: 'vit', contentGroup: 'vit_gpa' });
   assert.equal(
     vitUrls.daily,
-    'https://color-tile.rajchandra.me/daily/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=daily_cta&ref_uni=vit&ref_page=vit_gpa'
+    'https://games.rajchandra.me/daily/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=daily_cta&ref_uni=vit&ref_page=vit_gpa'
   );
   assert.equal(
     vitUrls.classic,
-    'https://color-tile.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=classic_cta&ref_uni=vit&ref_page=vit_gpa'
+    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=classic_cta&ref_uni=vit&ref_page=vit_gpa'
   );
 
   const annaUrls = buildColorTileFunnelUrls({
@@ -276,8 +276,8 @@ test('open, close, backdrop, Escape key, rel="noopener", and post-calc pulse nud
   assert.equal(ctrl.tabBtn.getAttribute('aria-expanded'), 'false');
   assert.equal(ctrl.drawer.getAttribute('aria-hidden'), 'true');
   assert.equal(ctrl.tabBtn.children[0].textContent, '🎨');
-  assert.equal(ctrl.tabBtn.children[1].textContent, 'Color Tile 3D');
-  assert.equal(ctrl.tabBtn.children[2].textContent, 'Study Break ›');
+  assert.equal(ctrl.tabBtn.children[1].textContent, 'Study Break');
+  assert.equal(ctrl.tabBtn.children[2].textContent, '8 games ›');
   assert.equal(ctrl.tabBtn.children[2].getAttribute('aria-hidden'), 'true');
 
   // Verify initial shown event fires once on load
@@ -296,11 +296,11 @@ test('open, close, backdrop, Escape key, rel="noopener", and post-calc pulse nud
   }
   assert.equal(
     ctrl.dailyCta.getAttribute('href'),
-    'https://color-tile.rajchandra.me/daily/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=daily_cta&ref_uni=srm&ref_page=college_srm'
+    'https://games.rajchandra.me/daily/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=daily_cta&ref_uni=srm&ref_page=college_srm'
   );
   assert.equal(
     ctrl.classicCta.getAttribute('href'),
-    'https://color-tile.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=classic_cta&ref_uni=srm&ref_page=college_srm'
+    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=classic_cta&ref_uni=srm&ref_page=college_srm'
   );
 
   // Post-calculation pulse nudge applies once per session and NEVER auto-opens drawer
@@ -451,7 +451,7 @@ test('funnel integrates with analytics.js for GA4 (beacon) + Mixpanel dual-write
   const selectPromoGa = gtagCalls.find((call) => call[1] === 'select_promotion');
   assert.ok(selectPromoGa);
   assert.equal(selectPromoGa[2].promotion_id, 'funnel_color_tile_sidebar');
-  assert.equal(selectPromoGa[2].promotion_name, 'Color Tile 3D Study Break');
+  assert.equal(selectPromoGa[2].promotion_name, 'Study Break Games');
   assert.equal(selectPromoGa[2].creative_slot, 'popout_sidebar');
   assert.equal(selectPromoGa[2].affiliation, 'raj_chandra');
   assert.equal(selectPromoGa[2].transport_type, 'beacon');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cgpa-calculator-v33';
+const CACHE_NAME = 'cgpa-calculator-v34';
 
 const PRECACHE_URLS = [
   '/',
