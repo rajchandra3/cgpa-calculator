@@ -137,7 +137,8 @@ export function initColorTileFunnel({
   });
   const tabEmoji = createEl(doc, 'span', { class: 'ct-funnel-tab-emoji', 'aria-hidden': 'true' }, '🎨');
   const tabLabel = createEl(doc, 'span', { class: 'ct-funnel-tab-label' }, 'Color Tile 3D');
-  tabBtn.append(tabEmoji, tabLabel);
+  const tabHint = createEl(doc, 'span', { class: 'ct-funnel-tab-hint', 'aria-hidden': 'true' }, 'Study Break ›');
+  tabBtn.append(tabEmoji, tabLabel, tabHint);
 
   const backdrop = createEl(doc, 'div', {
     id: 'ct-funnel-backdrop',
@@ -222,7 +223,13 @@ export function initColorTileFunnel({
   actions.append(dailyCta, classicCta);
   drawer.append(header, title, copy, actions);
   root.append(tabBtn, backdrop, drawer);
-  doc.body.append(root);
+
+  const calcShell = typeof doc.querySelector === 'function' ? doc.querySelector('.calculator-shell') : null;
+  if (calcShell && typeof calcShell.insertAdjacentElement === 'function') {
+    calcShell.insertAdjacentElement('afterend', root);
+  } else {
+    doc.body.append(root);
+  }
 
   let isOpen = false;
   let sessionNudged = safeSessionGet(win, FUNNEL_SESSION_NUDGE_KEY) === '1';

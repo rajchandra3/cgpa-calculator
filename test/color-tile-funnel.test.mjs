@@ -277,6 +277,8 @@ test('open, close, backdrop, Escape key, rel="noopener", and post-calc pulse nud
   assert.equal(ctrl.drawer.getAttribute('aria-hidden'), 'true');
   assert.equal(ctrl.tabBtn.children[0].textContent, '🎨');
   assert.equal(ctrl.tabBtn.children[1].textContent, 'Color Tile 3D');
+  assert.equal(ctrl.tabBtn.children[2].textContent, 'Study Break ›');
+  assert.equal(ctrl.tabBtn.children[2].getAttribute('aria-hidden'), 'true');
 
   // Verify initial shown event fires once on load
   assert.deepEqual(events, [
@@ -491,4 +493,45 @@ test('funnel integrates with analytics.js for GA4 (beacon) + Mixpanel dual-write
   errCtrl.dailyCta.click();
   errCtrl.close();
   assert.equal(errCtrl.drawer.hidden, true);
+});
+
+test('initColorTileFunnel inserts after .calculator-shell when present, falls back to body, and CSS keeps mobile in-flow + desktop 1120px gutter', () => {
+  const { doc, win } = createFakeEnv({ university: 'vit' });
+  const insertions = [];
+  const calcShell = {
+    insertAdjacentElement(pos, node) {
+      insertions.push({ pos, node });
+    },
+  };
+  doc.querySelector = (sel) => (sel === '.calculator-shell' ? calcShell : null);
+
+  const ctrl = initColorTileFunnel({
+    doc,
+    win,
+    university: 'vit',
+    contentGroup: 'vit_gpa',
+  });
+  assert.equal(insertions.length, 1);
+  assert.equal(insertions[0].pos, 'afterend');
+  assert.equal(insertions[0].node, ctrl.root);
+  assert.equal(doc.body.children.includes(ctrl.root), false);
+
+  // Fallback to doc.body when .calculator-shell is absent
+  const fallbackEnv = createFakeEnv({ university: 'anna' });
+  fallbackEnv.doc.querySelector = () => null;
+  const fallbackCtrl = initColorTileFunnel({
+    doc: fallbackEnv.doc,
+    win: fallbackEnv.win,
+    university: 'anna',
+    contentGroup: 'college_anna',
+  });
+  assert.equal(fallbackEnv.doc.body.children.includes(fallbackCtrl.root), true);
+
+  // CSS rules: mobile in-flow static bar, mobile bottom-sheet drawer, desktop >= 1120px right gutter + vertical tab
+  const css = fs.readFileSync(path.join(ROOT, 'src/css/app.css'), 'utf8');
+  assert.match(css, /button\.ct-funnel-tab,\s*button\.ct-funnel-tab:focus\s*\{[\s\S]*?position:\s*static;\s*width:\s*100%;/);
+  assert.match(css, /\.ct-funnel-drawer\s*\{[\s\S]*?bottom:\s*0;[\s\S]*?border-radius:\s*20px 20px 0 0;/);
+  assert.match(css, /@media \(min-width: 1120px\)\s*\{[\s\S]*?\.page-main\s*\{[\s\S]*?padding-inline-end:\s*max\(clamp\(1rem, 2vw, 1\.75rem\), 3rem\);/);
+  assert.match(css, /@media \(min-width: 1120px\)\s*\{[\s\S]*?\.ct-funnel-tab-hint\s*\{\s*display:\s*none;\s*\}/);
+  assert.doesNotMatch(css, /padding-block-end:\s*calc\(4rem \+ env\(safe-area-inset-bottom/);
 });
