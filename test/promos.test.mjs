@@ -72,9 +72,10 @@ test('TAB_ALIASES and PERSONAL_PROMOS expose frozen rule definitions and default
   assert.deepEqual(TAB_ALIASES['all-sem'], ['fc']);
   assert.deepEqual(TAB_ALIASES['expected-marks'], ['ec']);
 
-  assert.equal(PERSONAL_PROMOS.length, 5);
+  assert.equal(PERSONAL_PROMOS.length, 7);
   const day20 = PERSONAL_PROMOS.find((p) => p.id === 'personal-day20');
   assert.equal(day20.enabled, true);
+  assert.equal(day20.priority, 100);
   assert.equal(
     day20.ctaUrl,
     'https://day20.rajchandra.me/students/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=personal_promo'
@@ -82,19 +83,47 @@ test('TAB_ALIASES and PERSONAL_PROMOS expose frozen rule definitions and default
   const colorTile = PERSONAL_PROMOS.find((p) => p.id === 'personal-color-tile');
   assert.equal(colorTile.enabled, true);
   assert.equal(colorTile.priority, 100);
+  assert.equal(colorTile.badge, 'Gaming Hub');
+  assert.equal(colorTile.title, 'Take a 2-minute break on Gaming Hub');
+  assert.equal(
+    colorTile.body,
+    '12 free browser games (5 in 3D) — World Cricket League, Snake Zen, 2048, Reaction Tap & Color Tile.'
+  );
+  assert.equal(colorTile.ctaLabel, 'Open Gaming Hub ↗');
   assert.equal(
     colorTile.ctaUrl,
-    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=personal_promo'
+    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=gaming_hub'
+  );
+  const cricket = PERSONAL_PROMOS.find((p) => p.id === 'personal-gaming-cricket');
+  assert.equal(cricket.enabled, true);
+  assert.equal(cricket.priority, 100);
+  assert.equal(cricket.badge, '3D Cricket');
+  assert.equal(cricket.ctaLabel, 'Play Cricket 3D ↗');
+  assert.equal(
+    cricket.ctaUrl,
+    'https://games.rajchandra.me/games/world-cricket-league/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=gaming_hub'
+  );
+  const reaction = PERSONAL_PROMOS.find((p) => p.id === 'personal-gaming-reaction');
+  assert.equal(reaction.enabled, true);
+  assert.equal(reaction.priority, 100);
+  assert.equal(reaction.badge, 'Reflex Challenge');
+  assert.equal(reaction.ctaLabel, 'Play Reaction Tap ↗');
+  assert.equal(
+    reaction.ctaUrl,
+    'https://games.rajchandra.me/games/reaction-tap/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=gaming_hub'
   );
   const linkedin = PERSONAL_PROMOS.find((p) => p.id === 'personal-linkedin');
   assert.equal(linkedin.enabled, true);
+  assert.equal(linkedin.priority, 80);
   assert.equal(linkedin.ctaUrl, 'https://www.linkedin.com/in/rajchandra3/');
-  const affiliate = PERSONAL_PROMOS.find((p) => p.id === 'affiliate-template-expected-marks');
-  assert.equal(affiliate.enabled, false);
-  assert.equal(affiliate.disclosure, 'Affiliate');
   const twitter = PERSONAL_PROMOS.find((p) => p.id === 'personal-twitter');
   assert.equal(twitter.enabled, true);
+  assert.equal(twitter.priority, 80);
   assert.equal(twitter.ctaUrl, 'https://x.com/raj_chandra3');
+  const affiliate = PERSONAL_PROMOS.find((p) => p.id === 'affiliate-template-expected-marks');
+  assert.equal(affiliate.enabled, false);
+  assert.equal(affiliate.priority, 70);
+  assert.equal(affiliate.disclosure, 'Affiliate');
 });
 
 test('isSafeHttpUrl allows only http/https URLs and rejects unsafe schemes or malformed inputs', () => {
@@ -134,6 +163,12 @@ test('internal rajchandra.me detection, rel resolution, affiliation, and dynamic
     resolvePromoCtaUrl(day20, { university: 'vit', tab: 'sc' }),
     'https://day20.rajchandra.me/students/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=personal_promo&utm_content=vit_sc'
   );
+  const gamingHubPromo = PERSONAL_PROMOS.find((p) => p.id === 'personal-color-tile');
+  assert.equal(
+    resolvePromoCtaUrl(gamingHubPromo, { university: 'vit', tab: 'sc' }),
+    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=gaming_hub&utm_content=vit_sc'
+  );
+  assert.equal(resolveLinkRel(gamingHubPromo.ctaUrl, gamingHubPromo.disclosure), 'noopener');
   assert.equal(
     resolvePromoCtaUrl(day20, { university: 'ANNA', tab: 'target' }),
     'https://day20.rajchandra.me/students/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=personal_promo&utm_content=anna_target'
@@ -267,7 +302,7 @@ test('matchesPromoRule validates enabled flag, URL safety, tabs, universities, r
   assert.equal(matchesPromoRule({ id: 'no-when', ctaUrl: 'https://example.com' }, { tab: 'sc' }), false);
 });
 
-test('matchPromos & pickNextPromo show Day20, Color Tile, LinkedIn, and Twitter to everyone across tabs/scores and shuffle without repeating', () => {
+test('matchPromos & pickNextPromo rotate priority-100 promos (3 Gaming Hub + 1 Day20 = 75% Gaming Hub share) and fall back to priority-80 LinkedIn/Twitter', () => {
   assert.equal(PERSONAL_PROMOS_ENABLED, true);
   assert.equal(ANNOUNCEMENT_BANNER.enabled, false);
   assert.equal(ANNOUNCEMENT_BANNER.adFallbackEnabled, true);
@@ -284,7 +319,7 @@ test('matchPromos & pickNextPromo show Day20, Color Tile, LinkedIn, and Twitter 
     null
   );
 
-  // Every tab and score (0, 6.5, 9.8) matches all 4 active promos (Day20, Color Tile, LinkedIn, Twitter)
+  // Every tab and score (0, 6.5, 9.8) matches all 6 active promos sorted by priority (100 then 80)
   for (const ctx of [
     { tab: 'sc', university: 'vit', result: 0, credits: 4 },
     { tab: 'gc', university: 'anna', result: 6.5, credits: 80 },
@@ -294,10 +329,30 @@ test('matchPromos & pickNextPromo show Day20, Color Tile, LinkedIn, and Twitter 
     const matched = matchPromos(ctx);
     assert.deepEqual(
       matched.map((p) => p.id),
-      ['personal-day20', 'personal-color-tile', 'personal-linkedin', 'personal-twitter']
+      [
+        'personal-day20',
+        'personal-color-tile',
+        'personal-gaming-cricket',
+        'personal-gaming-reaction',
+        'personal-linkedin',
+        'personal-twitter',
+      ]
     );
     assert.equal(matchPromo(ctx)?.id, 'personal-day20');
   }
+
+  // Top-tier priority-100 pool has 4 entries (3 Gaming Hub + 1 Day20 = 75% Gaming Hub share)
+  const topTierPicks = [0, 0.25, 0.5, 0.75].map(
+    (roll) => pickNextPromo({ tab: 'sc', university: 'vit', result: 8.8 }, { random: () => roll })?.id
+  );
+  assert.deepEqual(topTierPicks, [
+    'personal-day20',
+    'personal-color-tile',
+    'personal-gaming-cricket',
+    'personal-gaming-reaction',
+  ]);
+  const gamingHubShare = topTierPicks.filter((id) => id !== 'personal-day20').length / topTierPicks.length;
+  assert.equal(gamingHubShare, 0.75);
 
   // Disabled affiliate template can still be enabled for targeted rules
   const withAffiliateEnabled = PERSONAL_PROMOS.map((p) =>
@@ -308,28 +363,54 @@ test('matchPromos & pickNextPromo show Day20, Color Tile, LinkedIn, and Twitter 
     'affiliate-template-expected-marks'
   );
 
-  // Dismissed IDs filter out dismissed promos across shuffles
+  // Dismissed IDs filter out dismissed promos and fall back cleanly to priority-80 LinkedIn/Twitter
+  const priority100Ids = [
+    'personal-day20',
+    'personal-color-tile',
+    'personal-gaming-cricket',
+    'personal-gaming-reaction',
+  ];
   assert.deepEqual(
     matchPromos(
       { tab: 'gc', university: 'vit', result: 7.5 },
       PERSONAL_PROMOS,
       new Set(['personal-day20'])
     ).map((p) => p.id),
-    ['personal-color-tile', 'personal-linkedin', 'personal-twitter']
+    [
+      'personal-color-tile',
+      'personal-gaming-cricket',
+      'personal-gaming-reaction',
+      'personal-linkedin',
+      'personal-twitter',
+    ]
   );
   assert.equal(
     pickNextPromo(
       { tab: 'gc', university: 'vit', result: 7.5 },
-      { dismissedIds: ['personal-day20', 'personal-color-tile', 'personal-linkedin', 'personal-twitter'] }
-    ),
-    null
+      { dismissedIds: priority100Ids, random: () => 0 }
+    )?.id,
+    'personal-linkedin'
   );
   assert.equal(
     pickNextPromo(
       { tab: 'gc', university: 'vit', result: 7.5 },
-      { dismissedIds: ['personal-day20', 'personal-color-tile', 'personal-linkedin'] }
+      { dismissedIds: priority100Ids, random: () => 0.99 }
     )?.id,
     'personal-twitter'
+  );
+  assert.equal(
+    pickNextPromo(
+      { tab: 'gc', university: 'vit', result: 7.5 },
+      { dismissedIds: [...priority100Ids, 'personal-linkedin'] }
+    )?.id,
+    'personal-twitter'
+  );
+  assert.equal(
+    pickNextPromo(
+      { tab: 'gc', university: 'vit', result: 7.5 },
+      { dismissedIds: [...priority100Ids, 'personal-linkedin', 'personal-twitter'] }
+    ),
+    null
   );
   assert.equal(
     matchPromo({ tab: 'gc', university: 'vit', result: 9.5 }, PERSONAL_PROMOS, null)?.id,
@@ -354,7 +435,7 @@ test('matchPromos & pickNextPromo show Day20, Color Tile, LinkedIn, and Twitter 
     { tab: 'sc', university: 'vit', result: 7.0 },
     { lastPromoId: second.id, random: () => 0.99 }
   );
-  assert.equal(third.id, 'personal-twitter');
+  assert.equal(third.id, 'personal-gaming-reaction');
   assert.notEqual(third.id, second.id);
 
   // Out-of-bounds / non-finite random() and single-item fallback when filtered pool empties

@@ -94,7 +94,7 @@ test('PWA manifests are valid JSON, reference existing icons, and use non-UTM pw
   }
 });
 
-test('serviceWorker.js uses cgpa-calculator-v34, precaches 27 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=28, app.js?v=29, promos.js?v=2, and color-tile-funnel.js, and uses SWR + normalized network-first', () => {
+test('serviceWorker.js uses cgpa-calculator-v35, precaches 27 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=29, app.js?v=30, promos.js?v=3, and color-tile-funnel.js?v=2, and uses SWR + normalized network-first', () => {
   assert.equal(repoFileExists('src/css/vendor/pico.min.css'), true, 'Missing src/css/vendor/pico.min.css on disk');
   assert.equal(repoFileExists('src/js/ads-manager.js'), true, 'Missing src/js/ads-manager.js on disk');
   assert.equal(repoFileExists('src/js/promos.js'), true, 'Missing src/js/promos.js on disk');
@@ -103,7 +103,7 @@ test('serviceWorker.js uses cgpa-calculator-v34, precaches 27 existing assets in
   assert.equal(repoFileExists('src/images/icons/icon-96x96.png'), true, 'Missing src/images/icons/icon-96x96.png on disk');
 
   const swSource = readRepoFile('serviceWorker.js');
-  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v34'/);
+  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v35'/);
   assert.match(swSource, /caches\.delete/);
   assert.match(swSource, /event\.request\.method !== 'GET'/);
   assert.match(swSource, /requestUrl\.pathname\.startsWith\('\/src\/'\)/);
@@ -117,9 +117,9 @@ test('serviceWorker.js uses cgpa-calculator-v34, precaches 27 existing assets in
   const urls = Array.from(arrayMatch[1].matchAll(/'([^']+)'/g), (m) => m[1]);
   assert.equal(urls.length, 27);
   assert.equal(urls.includes('/src/css/vendor/pico.min.css'), true);
-  assert.equal(urls.includes('/src/css/app.css?v=27'), true);
-  assert.equal(urls.includes('/src/js/app.js?v=29'), true);
-  assert.equal(urls.includes('/src/js/analytics.js?v=28'), true);
+  assert.equal(urls.includes('/src/css/app.css?v=28'), true);
+  assert.equal(urls.includes('/src/js/app.js?v=30'), true);
+  assert.equal(urls.includes('/src/js/analytics.js?v=29'), true);
   assert.equal(urls.includes('/src/js/ads-manager.js?v=28'), true);
   assert.equal(urls.includes('/src/js/ad-slot-collapse.js'), true);
   assert.equal(urls.includes('/quick-cgpa/'), true);
@@ -127,8 +127,8 @@ test('serviceWorker.js uses cgpa-calculator-v34, precaches 27 existing assets in
   assert.equal(urls.includes('/all-semester-cgpa/'), true);
   assert.equal(urls.includes('/target-cgpa/'), true);
   assert.equal(urls.includes('/percentage-converter/'), false);
-  assert.equal(urls.includes('/src/js/promos.js?v=2'), true);
-  assert.equal(urls.includes('/src/js/color-tile-funnel.js'), true);
+  assert.equal(urls.includes('/src/js/promos.js?v=3'), true);
+  assert.equal(urls.includes('/src/js/color-tile-funnel.js?v=2'), true);
   assert.equal(urls.includes('/src/images/icons/icon-96x96.png'), true);
 
   for (const urlPath of urls) {
@@ -392,9 +392,22 @@ test('obsolete JS files are deleted and active JS/HTML files meet security and h
   assert.match(appSource, /form_validation_error/);
   assert.match(appSource, /entry_source/);
   assert.match(appSource, /ga-disable-G-65WDQ61WWG/);
-  assert.match(appSource, /from '\.\/promos\.js\?v=2'/);
-  assert.match(appSource, /from '\.\/color-tile-funnel\.js'/);
+  assert.match(appSource, /from '\.\/promos\.js\?v=3'/);
+  assert.match(appSource, /from '\.\/color-tile-funnel\.js\?v=2'/);
+  assert.match(appSource, /buildGamingHubUrl/);
+  assert.match(appSource, /buildScoreGameNudge/);
+  assert.match(appSource, /withScoreGameNudge/);
   assert.match(appSource, /initColorTileFunnel/);
+  assert.match(appSource, /header-games-link/);
+  assert.match(appSource, /footer-games-link/);
+  assert.match(appSource, /header_games_clicked/);
+  assert.match(appSource, /header_gaming_hub/);
+  assert.match(appSource, /result_game_clicked/);
+  assert.match(appSource, /result_nudge_gaming_hub/);
+  assert.match(appSource, /btn-next-step--game/);
+  for (const calcTab of ["'sc'", "'gc'", "'ec'", "'fc'", "'target'"]) {
+    assert.match(appSource, new RegExp(`withScoreGameNudge\\([^)]*,\\s*${calcTab},`), `app.js missing buildScoreGameNudge wiring for ${calcTab}`);
+  }
   assert.doesNotMatch(appSource, /scheduleAdsManager/);
   assert.match(appSource, /contribute_clicked/);
   assert.match(appSource, /promo_shown/);
@@ -751,6 +764,17 @@ test('analytics.js suppresses GA4 & Mixpanel on non-prod/webdriver, supports ?ga
   prod.win.track('custom_test', bigProps);
   assert.equal(Object.keys(prod.gtagCalls[0][2]).length, 25);
 
+  const beaconBlockMatch = analyticsSource.match(/var BEACON_EVENTS = \{([\s\S]*?)\};/);
+  assert.ok(beaconBlockMatch, 'BEACON_EVENTS map missing in analytics.js');
+  for (const beaconEvt of [
+    'funnel_game_clicked',
+    'header_games_clicked',
+    'result_game_clicked',
+    'legacy_games_clicked',
+  ]) {
+    assert.match(beaconBlockMatch[1], new RegExp(`${beaconEvt}:\\s*true`), `Missing BEACON_EVENTS entry ${beaconEvt}`);
+  }
+
   prod.win.track('outbound_link_clicked', { link_type: 'personal_site', placement: 'footer' });
   assert.equal(prod.gtagCalls.at(-1)[2].transport_type, 'beacon');
   prod.win.track('sitemap_link_clicked', { link_section: 'sitemap_table' });
@@ -758,6 +782,14 @@ test('analytics.js suppresses GA4 & Mixpanel on non-prod/webdriver, supports ?ga
   prod.win.track('brand_link_clicked', { destination_path: '/' });
   assert.equal(prod.gtagCalls.at(-1)[2].transport_type, 'beacon');
   prod.win.track('funnel_sidebar_clicked', { target_app: 'color_tile', cta_variant: 'daily' });
+  assert.equal(prod.gtagCalls.at(-1)[2].transport_type, 'beacon');
+  prod.win.track('funnel_game_clicked', { target_app: 'gaming_hub', game_id: 'world-cricket-league' });
+  assert.equal(prod.gtagCalls.at(-1)[2].transport_type, 'beacon');
+  prod.win.track('header_games_clicked', { university: 'vit', from_tab: 'sc' });
+  assert.equal(prod.gtagCalls.at(-1)[2].transport_type, 'beacon');
+  prod.win.track('result_game_clicked', { from_tab: 'sc', game_id: 'reaction-tap' });
+  assert.equal(prod.gtagCalls.at(-1)[2].transport_type, 'beacon');
+  prod.win.track('legacy_games_clicked', { placement: 'legacy_card', game_id: '2048' });
   assert.equal(prod.gtagCalls.at(-1)[2].transport_type, 'beacon');
 
   // Promotions (view_promotion & select_promotion with items + beacon)
@@ -1089,6 +1121,8 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
   ];
 
   const commonRequiredIds = [
+    'header-games-link',
+    'footer-games-link',
     'theme-selector',
     'install-app-btn',
     'share-app-btn',
@@ -1116,12 +1150,13 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     assert.doesNotMatch(html, /Google\+Sans:wght@[^"']*700/);
     assert.match(html, /Space\+Grotesk/);
     assert.match(html, /\/src\/css\/vendor\/pico\.min\.css/);
-    assert.match(html, /\/src\/css\/app\.css\?v=27/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=29">/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/promos\.js\?v=2">/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/color-tile-funnel\.js">/);
-    assert.match(html, /<script src="\/src\/js\/analytics\.js\?v=28" defer fetchpriority="low"><\/script>/);
-    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=29" fetchpriority="high"><\/script>/);
+    assert.match(html, /\/src\/css\/app\.css\?v=28/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=30">/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/promos\.js\?v=3">/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/color-tile-funnel\.js\?v=2">/);
+    assert.match(html, /<script src="\/src\/js\/analytics\.js\?v=29" defer fetchpriority="low"><\/script>/);
+    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=30" fetchpriority="high"><\/script>/);
+    assert.ok((html.match(/app_version:\s*'v35'/g) || []).length >= 2, `${page.file} must set inline app_version: 'v35'`);
     assert.match(html, /ga-disable-G-65WDQ61WWG/);
     assert.match(html, /navigator\.webdriver === true/);
     assert.match(html, /agent_bypass/);
@@ -1258,10 +1293,20 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     const footerMatch = html.match(/<footer class="site-footer"[\s\S]*?<\/footer>/);
     assert.ok(footerMatch, `${page.file} missing .site-footer`);
     assert.match(footerMatch[0], /id="install-app-btn"/, `${page.file} #install-app-btn must live in .site-footer`);
+    assert.match(
+      footerMatch[0],
+      new RegExp(`id="footer-games-link"[^>]*href="https:\\/\\/games\\.rajchandra\\.me\\/\\?utm_source=cgpa-calculator&amp;utm_medium=footer&amp;utm_campaign=gaming_hub&amp;ref_uni=${page.uni}"[^>]*target="_blank" rel="noopener"`),
+      `${page.file} missing #footer-games-link with ref_uni=${page.uni}`
+    );
 
     const headerMatch = html.match(/<header class="site-header"[\s\S]*?<\/header>/);
     assert.ok(headerMatch, `${page.file} missing .site-header`);
     assert.doesNotMatch(headerMatch[0], /id="install-app-btn"/, `${page.file} #install-app-btn must not live in .site-header`);
+    assert.match(
+      headerMatch[0],
+      new RegExp(`id="header-games-link"[^>]*class="btn btn-subtle btn-games-nav"[^>]*href="https:\\/\\/games\\.rajchandra\\.me\\/\\?utm_source=cgpa-calculator&amp;utm_medium=header&amp;utm_campaign=gaming_hub&amp;ref_uni=${page.uni}"[^>]*target="_blank" rel="noopener"`),
+      `${page.file} missing #header-games-link (.btn-games-nav) with ref_uni=${page.uni}`
+    );
 
     if (page.hasClassicLink) {
       assert.match(html, /id="legacy-ui-link"[^>]*href="\/legacy\//);
@@ -1300,11 +1345,21 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(sitemapHtml, /<body data-page="sitemap" data-university="all">/);
   assert.match(sitemapHtml, /ga-disable-G-65WDQ61WWG/);
   assert.match(sitemapHtml, /var cg = 'sitemap'/);
+  assert.ok((sitemapHtml.match(/app_version:\s*'v35'/g) || []).length >= 2, 'sitemap.html must set app_version: v35');
   assert.match(sitemapHtml, /navigator\.webdriver === true/);
   assert.match(sitemapHtml, /agent_bypass/);
   assert.match(sitemapHtml, /rc_analytics_optout=1/);
-  assert.match(sitemapHtml, /\/src\/js\/analytics\.js\?v=28/);
-  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=29/);
+  assert.match(sitemapHtml, /\/src\/css\/app\.css\?v=28/);
+  assert.match(sitemapHtml, /\/src\/js\/analytics\.js\?v=29/);
+  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=30/);
+  assert.match(
+    sitemapHtml,
+    /id="header-games-link"[^>]*class="btn btn-subtle btn-games-nav"[^>]*href="https:\/\/games\.rajchandra\.me\/\?utm_source=cgpa-calculator&amp;utm_medium=header&amp;utm_campaign=gaming_hub&amp;ref_uni=all"[^>]*target="_blank" rel="noopener"/
+  );
+  assert.match(
+    sitemapHtml,
+    /id="footer-games-link"[^>]*href="https:\/\/games\.rajchandra\.me\/\?utm_source=cgpa-calculator&amp;utm_medium=footer&amp;utm_campaign=gaming_hub&amp;ref_uni=all"[^>]*target="_blank" rel="noopener"/
+  );
   assert.match(
     sitemapHtml,
     /href="https:\/\/rajchandra\.me\?utm_source=cgpa-calculator&amp;utm_medium=footer" target="_blank" rel="noopener"/
@@ -1318,13 +1373,14 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(legacyHtml, /ga-disable-G-65WDQ61WWG/);
   assert.match(legacyHtml, /var cg = 'vit_legacy'/);
   assert.match(legacyHtml, /app_surface:\s*'legacy'/);
+  assert.ok((legacyHtml.match(/app_version:\s*'v35'/g) || []).length >= 2, 'legacy/index.html must set app_version: v35');
   assert.match(legacyHtml, /navigator\.webdriver === true/);
   assert.match(legacyHtml, /agent_bypass/);
   assert.match(legacyHtml, /rc_analytics_optout=1/);
   assert.match(legacyHtml, /gtag\('set',\s*'user_properties'/);
   assert.doesNotMatch(legacyHtml, /G-8SGELQM6QV/);
-  assert.match(legacyHtml, /\/src\/js\/analytics\.js\?v=28/);
-  assert.match(legacyHtml, /\/legacy\/js\/legacy\.js\?v=24/);
+  assert.match(legacyHtml, /\/src\/js\/analytics\.js\?v=29/);
+  assert.match(legacyHtml, /\/legacy\/js\/legacy\.js\?v=25/);
   assert.match(
     legacyHtml,
     /href="https:\/\/rajchandra\.me\?utm_source=cgpa-calculator&amp;utm_medium=footer" target="_blank" rel="noopener"/
@@ -1332,6 +1388,29 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(legacyHtml, /id="switch-to-v2-btn"/);
   assert.match(legacyHtml, /id="banner-switch-v2"/);
   assert.match(legacyHtml, /\[data-bs-theme="dark"\] \.legacy-v2-banner/);
+  assert.match(legacyHtml, /\[data-bs-theme="dark"\] \.legacy-games-card/);
+  assert.match(
+    legacyHtml,
+    /id="legacy-nav-games"[^>]*href="https:\/\/games\.rajchandra\.me\/\?utm_source=cgpa-calculator&amp;utm_medium=legacy_nav&amp;utm_campaign=gaming_hub&amp;ref_uni=vit&amp;ref_page=vit_legacy"[^>]*target="_blank" rel="noopener"/
+  );
+  const legacyGamesCardMatch = legacyHtml.match(/<section id="legacy-games-card" class="legacy-games-card"[\s\S]*?<\/section>/);
+  assert.ok(legacyGamesCardMatch, 'Missing #legacy-games-card in legacy/index.html');
+  const legacyGameChips = Array.from(
+    legacyGamesCardMatch[0].matchAll(/<a\b[^>]*data-legacy-game="([^"]+)"[^>]*>/g)
+  );
+  assert.equal(legacyGameChips.length, 4, '#legacy-games-card must have 4 game chips');
+  assert.deepEqual(
+    legacyGameChips.map((m) => m[1]),
+    ['world-cricket-league', 'reaction-tap', '2048', 'all']
+  );
+  for (const chipMatch of legacyGameChips) {
+    assert.match(chipMatch[0], /target="_blank" rel="noopener"/);
+    assert.match(chipMatch[0], /ref_uni=vit&amp;ref_page=vit_legacy/);
+  }
+  assert.match(
+    legacyHtml,
+    /id="legacy-footer-games"[^>]*href="https:\/\/games\.rajchandra\.me\/\?utm_source=cgpa-calculator&amp;utm_medium=legacy_footer&amp;utm_campaign=gaming_hub&amp;ref_uni=vit&amp;ref_page=vit_legacy"[^>]*target="_blank" rel="noopener"/
+  );
   assert.match(legacyHtml, /\.common-footer-container footer/);
   assert.match(legacyHtml, /data-ad-slot="4654433674"/);
   assert.match(legacyHtml, /data-ad-slot="6993669367"/);
@@ -1383,6 +1462,11 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(legacyJs, /Theory Only \(100%\)/);
   assert.match(legacyJs, /ga-disable-G-65WDQ61WWG/);
   assert.match(legacyJs, /display_mode/);
+  assert.match(legacyJs, /legacy_games_clicked/);
+  assert.match(legacyJs, /legacy-nav-games/);
+  assert.match(legacyJs, /legacy-games-card/);
+  assert.match(legacyJs, /legacy-footer-games/);
+  assert.match(legacyJs, /legacy_gaming_hub/);
 });
 
 test('inline <head> GA4 bootstrap sets PWA surface params before gtag config, strips pwa_launch, honors ?uni= on /target-cgpa/, suppresses webdriver/non-prod, and preserves UTMs on legacy redirect', () => {
@@ -1473,6 +1557,8 @@ test('inline <head> GA4 bootstrap sets PWA surface params before gtag config, st
   assert.equal(dl[setIdx][1].is_pwa, true);
   assert.equal(dl[setIdx][1].launch_source, 'homescreen');
   assert.equal(dl[setIdx][1].app_surface, 'app');
+  assert.equal(dl[setIdx][1].app_version, 'v35');
+  assert.equal(pwaRun.win.__cgpaAnalyticsCtx.app_version, 'v35');
 
   // 2. index.html suppresses gtag.js injection on webdriver, localhost, ?agent_bypass, and rc_analytics_optout=1 (even with ?ga_debug=1)
   const botRun = runInlineScript(indexGaScript, { webdriver: true });
@@ -1593,11 +1679,21 @@ test('src/css/app.css keeps .row-list single-column at all viewports and cleans 
   assert.doesNotMatch(wideDesktopMq[1], /position:\s*sticky/, 'Wide desktop layout must never stick on desktop');
   assert.match(css, /--text-title:/);
   assert.match(css, /--text-ui:/);
-  assert.match(css, /\.ct-funnel-tab/);
-  assert.match(css, /\.ct-funnel-drawer/);
-  assert.match(css, /\.ct-funnel-pulse/);
-  assert.match(css, /\.ct-funnel-root\.is-open \.ct-funnel-tab/);
-  assert.match(css, /@media \(min-width: 1120px\)[\s\S]*?top:\s*50%;\s*right:\s*0;/);
+  assert.doesNotMatch(css, /ct-funnel/, 'Obsolete .ct-funnel-* rules must be removed from app.css');
+  assert.match(css, /\.gh-shelf\s*\{/);
+  assert.match(css, /\.workspace-right > \.gh-shelf/);
+  assert.match(css, /\.gh-shelf-grid/);
+  assert.match(css, /a\.gh-game-chip/);
+  assert.match(css, /@container \(max-width: 240px\)/);
+  assert.match(css, /\.header-actions \.btn-games-nav/);
+  assert.match(css, /\.btn-next-step--game/);
+  assert.match(css, /@keyframes gh-shelf-pulse/);
+  assert.match(css, /\.gh-shelf\.gh-shelf-highlight/);
+  assert.match(css, /@media \(max-width: 640px\)[\s\S]*?\.brand\s*\{[^}]*min-inline-size:\s*max-content;/);
+  assert.match(css, /@media \(max-width: 640px\)[\s\S]*?\.brand-title\s*\{[^}]*white-space:\s*nowrap;/);
+  assert.match(css, /@media \(width < 400px\)[\s\S]*?\.header-actions \.btn-games-nav \.btn-label\s*\{\s*display:\s*none;/);
+  assert.match(css, /@media \(width < 360px\)[\s\S]*?\.brand-title\s*\{\s*font-size:\s*0\.8125rem;/);
+  assert.doesNotMatch(css, /\.brand-title\s*\{[^}]*white-space:\s*normal/);
   assert.doesNotMatch(css, /@layer\b/, 'CSS must remain unlayered');
   assert.doesNotMatch(css, /prefers-color-scheme:\s*dark/, 'Use light-dark() and data-theme tokens only');
   assert.doesNotMatch(css, /font-weight:\s*700/, 'Google Sans must stay at 400/500 with zero heavy 700 weights');

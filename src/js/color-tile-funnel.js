@@ -1,6 +1,41 @@
 const FUNNEL_SESSION_NUDGE_KEY = 'cgpa_ct_funnel_nudge_shown';
-const COLOR_TILE_BASE_URL = 'https://games.rajchandra.me/';
-const COLOR_TILE_DAILY_URL = 'https://games.rajchandra.me/daily/';
+const GAMING_HUB_BASE_URL = 'https://games.rajchandra.me';
+const DESKTOP_MEDIA_QUERY = '(min-width: 1120px)';
+
+export const FEATURED_FUNNEL_GAMES = Object.freeze([
+  Object.freeze({
+    id: 'world-cricket-league',
+    title: 'World Cricket League',
+    meta: '3D · 2-Over Blitz',
+    path: '/games/world-cricket-league/',
+    badge: '3D',
+    accent: '#15803D',
+  }),
+  Object.freeze({
+    id: 'reaction-tap',
+    title: 'Reaction Tap',
+    meta: 'Reflex · Beat 190ms',
+    path: '/games/reaction-tap/',
+    badge: 'Fast',
+    accent: '#E5484D',
+  }),
+  Object.freeze({
+    id: 'snake-zen',
+    title: 'Snake Zen',
+    meta: 'Arcade · 2 min',
+    path: '/games/snake-zen/',
+    badge: 'Chill',
+    accent: '#16A34A',
+  }),
+  Object.freeze({
+    id: '2048',
+    title: '2048 Chill',
+    meta: 'Puzzle · Classic',
+    path: '/games/2048/',
+    badge: 'Zen',
+    accent: '#D97706',
+  }),
+]);
 
 function sanitizeQueryToken(value, fallback) {
   const cleaned =
@@ -14,27 +49,124 @@ function sanitizeQueryToken(value, fallback) {
   return cleaned || fallback;
 }
 
-export function buildColorTileFunnelUrls({
+function normalizeHubPath(path) {
+  if (typeof path !== 'string') return '/';
+  const trimmed = path.trim();
+  if (!trimmed || /^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    return '/';
+  }
+  const withLeadingSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  const parsed = new URL(withLeadingSlash, GAMING_HUB_BASE_URL);
+  return parsed.origin === GAMING_HUB_BASE_URL ? parsed.pathname : '/';
+}
+
+export function buildGamingHubUrl({
+  path = '/',
+  medium = 'game_shelf',
+  campaign = 'gaming_hub',
+  content = 'all_games',
   university = 'vit',
   contentGroup = 'vit_gpa',
 } = {}) {
   const refUni = sanitizeQueryToken(university, 'vit');
   const refPage = sanitizeQueryToken(contentGroup, `${refUni}_gpa`);
+  const utmMedium = sanitizeQueryToken(medium, 'game_shelf');
+  const utmCampaign = sanitizeQueryToken(campaign, 'gaming_hub');
+  const utmContent = sanitizeQueryToken(content, 'all_games');
+  const normalizedPath = normalizeHubPath(path);
 
-  const build = (baseUrl, ctaContent) => {
-    const url = new URL(baseUrl);
-    url.searchParams.set('utm_source', 'cgpa-calculator');
-    url.searchParams.set('utm_medium', 'funnel_sidebar');
-    url.searchParams.set('utm_campaign', 'study_break');
-    url.searchParams.set('utm_content', ctaContent);
-    url.searchParams.set('ref_uni', refUni);
-    url.searchParams.set('ref_page', refPage);
-    return url.toString();
-  };
+  const url = new URL(`${GAMING_HUB_BASE_URL}${normalizedPath}`);
+  url.searchParams.set('utm_source', 'cgpa-calculator');
+  url.searchParams.set('utm_medium', utmMedium);
+  url.searchParams.set('utm_campaign', utmCampaign);
+  url.searchParams.set('utm_content', utmContent);
+  url.searchParams.set('ref_uni', refUni);
+  url.searchParams.set('ref_page', refPage);
+  return url.toString();
+}
+
+export function buildColorTileFunnelUrls({
+  university = 'vit',
+  contentGroup = 'vit_gpa',
+} = {}) {
+  const build = (path, content) =>
+    buildGamingHubUrl({
+      path,
+      medium: 'game_shelf',
+      campaign: 'gaming_hub',
+      content,
+      university,
+      contentGroup,
+    });
 
   return {
-    daily: build(COLOR_TILE_DAILY_URL, 'daily_cta'),
-    classic: build(COLOR_TILE_BASE_URL, 'classic_cta'),
+    hub: build('/', 'all_games'),
+    cricket: build('/games/world-cricket-league/', 'world-cricket-league'),
+    reaction: build('/games/reaction-tap/', 'reaction-tap'),
+    snake: build('/games/snake-zen/', 'snake-zen'),
+    game2048: build('/games/2048/', '2048'),
+    daily: build('/daily/', 'daily_cta'),
+    classic: build('/', 'classic_cta'),
+  };
+}
+
+function parseFiniteScore(score) {
+  if (score === null || score === undefined || typeof score === 'boolean') {
+    return null;
+  }
+  if (typeof score === 'string' && score.trim() === '') {
+    return null;
+  }
+  const num = typeof score === 'number' ? score : Number(score);
+  return Number.isFinite(num) ? num : null;
+}
+
+export function buildScoreGameNudge({
+  tab = 'sc',
+  score,
+  university = 'vit',
+  contentGroup = 'vit_gpa',
+} = {}) {
+  const normalizedTab = typeof tab === 'string' ? tab.trim().toLowerCase() : 'sc';
+  const numericScore = parseFiniteScore(score);
+  const isCelebratory =
+    numericScore !== null &&
+    (normalizedTab === 'ec'
+      ? numericScore >= 80
+      : normalizedTab === 'target'
+        ? numericScore <= 8.5
+        : numericScore >= 8.5);
+
+  if (isCelebratory) {
+    return {
+      label: 'Celebrate with 2-Over Cricket 3D ↗',
+      href: buildGamingHubUrl({
+        path: '/games/world-cricket-league/',
+        medium: 'result_nudge',
+        content: 'celebrate_cricket',
+        university,
+        contentGroup,
+      }),
+      actionName: 'result_nudge_cricket',
+      gameId: 'world-cricket-league',
+      variant: 'celebrate',
+      external: true,
+    };
+  }
+
+  return {
+    label: 'Quick 60s reset: Reaction Tap ↗',
+    href: buildGamingHubUrl({
+      path: '/games/reaction-tap/',
+      medium: 'result_nudge',
+      content: 'reset_reaction_tap',
+      university,
+      contentGroup,
+    }),
+    actionName: 'result_nudge_reaction_tap',
+    gameId: 'reaction-tap',
+    variant: 'reset',
+    external: true,
   };
 }
 
@@ -98,10 +230,9 @@ export function initColorTileFunnel({
 } = {}) {
   if (!doc || !doc.body) return null;
 
-  const resolvedPageType = String(pageType || doc.body?.dataset?.page || '')
-    .trim()
-    .toLowerCase();
-  if (resolvedPageType === 'sitemap') return null;
+  const paramPageType = String(pageType || '').trim().toLowerCase();
+  const bodyPageType = String(doc.body?.dataset?.page || '').trim().toLowerCase();
+  if (paramPageType === 'sitemap' || bodyPageType === 'sitemap') return null;
 
   if (doc.getElementById?.('ct-funnel-root')) return null;
 
@@ -125,218 +256,190 @@ export function initColorTileFunnel({
     defaultTrackPromotionSelected(win, params);
   };
 
-  const root = createEl(doc, 'div', { id: 'ct-funnel-root', class: 'ct-funnel-root' });
-
-  const tabBtn = createEl(doc, 'button', {
-    type: 'button',
-    id: 'ct-funnel-tab',
-    class: 'ct-funnel-tab',
-    'aria-expanded': 'false',
-    'aria-controls': 'ct-funnel-drawer',
-    'aria-label': 'Open Study Break games panel',
-  });
-  const tabEmoji = createEl(doc, 'span', { class: 'ct-funnel-tab-emoji', 'aria-hidden': 'true' }, '🎨');
-  const tabLabel = createEl(doc, 'span', { class: 'ct-funnel-tab-label' }, 'Study Break');
-  const tabHint = createEl(doc, 'span', { class: 'ct-funnel-tab-hint', 'aria-hidden': 'true' }, '8 games ›');
-  tabBtn.append(tabEmoji, tabLabel, tabHint);
-
-  const backdrop = createEl(doc, 'div', {
-    id: 'ct-funnel-backdrop',
-    class: 'ct-funnel-backdrop',
-    'aria-hidden': 'true',
-  });
-  backdrop.hidden = true;
-
-  const drawer = createEl(doc, 'aside', {
-    id: 'ct-funnel-drawer',
-    class: 'ct-funnel-drawer',
-    role: 'dialog',
-    'aria-modal': 'true',
+  const root = createEl(doc, 'section', {
+    id: 'ct-funnel-root',
+    class: 'gh-shelf',
     'aria-labelledby': 'ct-funnel-title',
-    'aria-hidden': 'true',
-    tabindex: '-1',
   });
-  drawer.hidden = true;
 
-  const header = createEl(doc, 'div', { class: 'ct-funnel-header' });
-  const brand = createEl(doc, 'div', { class: 'ct-funnel-brand' });
-  const icon = createEl(doc, 'span', { class: 'ct-funnel-rgb-icon', 'aria-hidden': 'true' });
-  icon.append(
-    createEl(doc, 'span', { class: 'ct-funnel-rgb-tile ct-funnel-rgb-tile--r' }),
-    createEl(doc, 'span', { class: 'ct-funnel-rgb-tile ct-funnel-rgb-tile--g' }),
-    createEl(doc, 'span', { class: 'ct-funnel-rgb-tile ct-funnel-rgb-tile--b' })
-  );
-  const kicker = createEl(doc, 'span', { class: 'ct-funnel-kicker' }, 'Study Break · By Raj Chandra');
-  brand.append(icon, kicker);
-
-  const closeBtn = createEl(
+  const header = createEl(doc, 'div', { class: 'gh-shelf-header' });
+  const headingGroup = createEl(doc, 'div', { class: 'gh-shelf-heading' });
+  const titleEl = createEl(
     doc,
-    'button',
-    {
-      type: 'button',
-      id: 'ct-funnel-close',
-      class: 'ct-funnel-close',
-      'aria-label': 'Close Study Break panel',
-    },
-    '×'
+    'h2',
+    { id: 'ct-funnel-title', class: 'gh-shelf-title' },
+    'Gaming Hub'
   );
-  header.append(brand, closeBtn);
-
-  const title = createEl(doc, 'h2', { id: 'ct-funnel-title', class: 'ct-funnel-title' }, 'Study Break');
-  const copy = createEl(
+  const subtitleEl = createEl(
     doc,
     'p',
-    { class: 'ct-funnel-copy' },
-    'Done calculating your grades? Take five with a quiet browser game between study blocks.'
+    { class: 'gh-shelf-subtitle' },
+    '12 free browser games · 5 in 3D'
   );
+  headingGroup.append(titleEl, subtitleEl);
 
-  const actions = createEl(doc, 'div', { class: 'ct-funnel-actions' });
-
-  const dailyCta = createEl(
+  const allLink = createEl(
     doc,
     'a',
     {
-      id: 'ct-funnel-cta-daily',
-      class: 'btn btn-primary ct-funnel-cta ct-funnel-cta--primary',
-      href: urls.daily,
+      id: 'ct-funnel-cta-all',
+      class: 'gh-shelf-all-link',
+      href: urls.hub,
       target: '_blank',
       rel: 'noopener',
-      'data-cta-variant': 'daily',
+      'data-game-id': 'all',
     },
-    'Play Color Tile Daily ↗'
+    'All 12 ↗'
   );
+  header.append(headingGroup, allLink);
 
-  const classicCta = createEl(
-    doc,
-    'a',
-    {
-      id: 'ct-funnel-cta-classic',
-      class: 'btn btn-secondary ct-funnel-cta ct-funnel-cta--secondary',
-      href: urls.classic,
+  const grid = createEl(doc, 'ul', {
+    class: 'gh-shelf-grid',
+    role: 'list',
+  });
+
+  const gameLinks = FEATURED_FUNNEL_GAMES.map((game) => {
+    const gameUrl = buildGamingHubUrl({
+      path: game.path,
+      medium: 'game_shelf',
+      campaign: 'gaming_hub',
+      content: game.id,
+      university: uni,
+      contentGroup: pageGroup,
+    });
+    const li = createEl(doc, 'li');
+    const chip = createEl(doc, 'a', {
+      id: `ct-funnel-cta-${game.id}`,
+      class: 'gh-game-chip',
+      href: gameUrl,
       target: '_blank',
       rel: 'noopener',
-      'data-cta-variant': 'classic',
-    },
-    'Browse All 8 Games ↗'
-  );
-
-  actions.append(dailyCta, classicCta);
-  drawer.append(header, title, copy, actions);
-  root.append(tabBtn, backdrop, drawer);
-
-  const calcShell = typeof doc.querySelector === 'function' ? doc.querySelector('.calculator-shell') : null;
-  if (calcShell && typeof calcShell.insertAdjacentElement === 'function') {
-    calcShell.insertAdjacentElement('afterend', root);
-  } else {
-    doc.body.append(root);
-  }
-
-  let isOpen = false;
-  let sessionNudged = safeSessionGet(win, FUNNEL_SESSION_NUDGE_KEY) === '1';
-
-  function open(trigger = 'tab_click') {
-    if (isOpen) return;
-    isOpen = true;
-    tabBtn.classList?.remove?.('ct-funnel-pulse');
-    backdrop.hidden = false;
-    drawer.hidden = false;
-    drawer.setAttribute('aria-hidden', 'false');
-    tabBtn.setAttribute('aria-expanded', 'true');
-    root.classList?.add?.('is-open');
-    closeBtn.focus?.({ preventScroll: true });
-    emitEvent('funnel_sidebar_opened', {
-      university: uni,
-      content_group: pageGroup,
-      trigger,
+      'data-game-id': game.id,
     });
-  }
-
-  function close() {
-    if (!isOpen) return;
-    isOpen = false;
-    backdrop.hidden = true;
-    drawer.hidden = true;
-    drawer.setAttribute('aria-hidden', 'true');
-    tabBtn.setAttribute('aria-expanded', 'false');
-    root.classList?.remove?.('is-open');
-    tabBtn.focus?.({ preventScroll: true });
-    emitEvent('funnel_sidebar_dismissed', {
-      university: uni,
-      content_group: pageGroup,
+    const card = createEl(doc, 'article', { class: 'gh-game-chip-card' });
+    const top = createEl(doc, 'span', { class: 'gh-game-chip-top' });
+    const dot = createEl(doc, 'span', {
+      class: 'gh-game-chip-dot',
+      'aria-hidden': 'true',
+      style: `background-color: ${game.accent};`,
     });
+    const badge = createEl(doc, 'span', { class: 'gh-game-chip-badge' }, game.badge);
+    top.append(dot, badge);
+
+    const cardTitle = createEl(doc, 'span', { class: 'gh-game-chip-title' }, game.title);
+    const cardMeta = createEl(doc, 'span', { class: 'gh-game-chip-meta' }, game.meta);
+    card.append(top, cardTitle, cardMeta);
+    chip.append(card);
+    li.append(chip);
+    grid.append(li);
+    return chip;
+  });
+
+  root.append(header, grid);
+
+  let mediaQueryList = null;
+  try {
+    mediaQueryList = win?.matchMedia?.(DESKTOP_MEDIA_QUERY) ?? null;
+  } catch {
+    mediaQueryList = null;
   }
 
-  function toggle() {
-    if (isOpen) {
-      close();
-    } else {
-      const wasPulsing = Boolean(tabBtn.classList?.contains?.('ct-funnel-pulse'));
-      open(wasPulsing ? 'post_calc_nudge' : 'tab_click');
+  function resolveIsDesktop(event) {
+    if (typeof event?.matches === 'boolean') {
+      return event.matches;
+    }
+    try {
+      return Boolean(win?.matchMedia?.(DESKTOP_MEDIA_QUERY)?.matches);
+    } catch {
+      return false;
     }
   }
 
-  function handleCtaClick(ctaVariant) {
-    emitEvent('funnel_sidebar_clicked', {
-      target_app: 'color_tile',
-      cta_variant: ctaVariant,
+  function placeShelf(event) {
+    const isDesktop = resolveIsDesktop(event);
+    const rightRail = isDesktop ? doc.querySelector?.('.workspace-right') : null;
+    if (isDesktop && rightRail && typeof rightRail.prepend === 'function') {
+      rightRail.prepend(root);
+      return 'desktop_right_rail';
+    }
+    const calcShell = doc.querySelector?.('.calculator-shell');
+    if (calcShell && typeof calcShell.insertAdjacentElement === 'function') {
+      calcShell.insertAdjacentElement('afterend', root);
+      return 'mobile_below_calc';
+    }
+    doc.body.append(root);
+    return 'body_fallback';
+  }
+
+  const initialPlacement = placeShelf();
+
+  const onMediaChange = (event) => {
+    placeShelf(event);
+  };
+  mediaQueryList?.addEventListener?.('change', onMediaChange);
+
+  let sessionNudged = safeSessionGet(win, FUNNEL_SESSION_NUDGE_KEY) === '1';
+
+  function notifyCalculationCompleted() {
+    if (sessionNudged) return;
+    sessionNudged = true;
+    safeSessionSet(win, FUNNEL_SESSION_NUDGE_KEY, '1');
+    root.classList?.add?.('gh-shelf-highlight');
+  }
+
+  function handleGameClick(gameId) {
+    emitEvent('funnel_game_clicked', {
+      target_app: 'gaming_hub',
+      game_id: gameId,
+      cta_variant: gameId,
       university: uni,
       content_group: pageGroup,
     });
     emitSelectPromotion({
-      promotion_id: 'funnel_color_tile_sidebar',
-      promotion_name: 'Study Break Games',
-      creative_name: ctaVariant === 'daily' ? 'Daily Challenge CTA' : 'Classic Arena CTA',
-      creative_slot: 'popout_sidebar',
+      promotion_id: 'funnel_gaming_hub_shelf',
+      promotion_name: 'Gaming Hub',
+      creative_name: gameId,
+      creative_slot: 'game_shelf',
       affiliation: 'raj_chandra',
       university: uni,
       content_group: pageGroup,
     });
   }
 
-  function notifyCalculationCompleted() {
-    if (isOpen || sessionNudged) return;
-    sessionNudged = true;
-    safeSessionSet(win, FUNNEL_SESSION_NUDGE_KEY, '1');
-    tabBtn.classList?.add?.('ct-funnel-pulse');
+  const clickHandlers = [];
+  function wireGameClick(linkEl, gameId) {
+    const onClick = () => handleGameClick(gameId);
+    linkEl.addEventListener('click', onClick);
+    clickHandlers.push([linkEl, onClick]);
   }
 
-  const onKeyDown = (e) => {
-    if (e?.key === 'Escape' && isOpen) {
-      e.preventDefault?.();
-      close();
-    }
-  };
+  wireGameClick(allLink, 'all');
+  for (let i = 0; i < gameLinks.length; i += 1) {
+    wireGameClick(gameLinks[i], FEATURED_FUNNEL_GAMES[i].id);
+  }
 
-  tabBtn.addEventListener('click', toggle);
-  closeBtn.addEventListener('click', close);
-  backdrop.addEventListener('click', close);
-  dailyCta.addEventListener('click', () => handleCtaClick('daily'));
-  classicCta.addEventListener('click', () => handleCtaClick('classic'));
-  doc.addEventListener?.('keydown', onKeyDown);
   win?.addEventListener?.('cgpa:calculation_completed', notifyCalculationCompleted);
 
-  emitEvent('funnel_sidebar_shown', {
+  emitEvent('funnel_shelf_shown', {
     university: uni,
     content_group: pageGroup,
+    placement: initialPlacement,
   });
 
   function destroy() {
-    doc.removeEventListener?.('keydown', onKeyDown);
     win?.removeEventListener?.('cgpa:calculation_completed', notifyCalculationCompleted);
+    mediaQueryList?.removeEventListener?.('change', onMediaChange);
+    for (const [el, onClick] of clickHandlers) {
+      el.removeEventListener?.('click', onClick);
+    }
     root.remove?.();
   }
 
   return {
     root,
-    tabBtn,
-    backdrop,
-    drawer,
-    closeBtn,
-    dailyCta,
-    classicCta,
-    open,
-    close,
-    toggle,
+    allLink,
+    gameLinks,
+    placeShelf,
     notifyCalculationCompleted,
     destroy,
   };

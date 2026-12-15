@@ -6,7 +6,10 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 import {
+  FEATURED_FUNNEL_GAMES,
+  buildGamingHubUrl,
   buildColorTileFunnelUrls,
+  buildScoreGameNudge,
   initColorTileFunnel,
 } from '../src/js/color-tile-funnel.js';
 
@@ -41,6 +44,20 @@ function createFakeClassList() {
   };
 }
 
+function detachFromParent(node) {
+  if (!node || !node.parentNode) return;
+  const siblings = node.parentNode.children;
+  if (Array.isArray(siblings)) {
+    const idx = siblings.indexOf(node);
+    if (idx !== -1) siblings.splice(idx, 1);
+  }
+  if (node.parentNode._afterend && Array.isArray(node.parentNode._afterend)) {
+    const idx = node.parentNode._afterend.indexOf(node);
+    if (idx !== -1) node.parentNode._afterend.splice(idx, 1);
+  }
+  node.parentNode = null;
+}
+
 function createFakeElement(tagName, registry) {
   const attrs = new Map();
   const listeners = new Map();
@@ -52,7 +69,8 @@ function createFakeElement(tagName, registry) {
     textContent: '',
     hidden: false,
     children: [],
-    focused: false,
+    _afterend: [],
+    parentNode: null,
     setAttribute(name, value) {
       const str = String(value);
       attrs.set(name, str);
@@ -83,46 +101,96 @@ function createFakeElement(tagName, registry) {
         list.filter((entry) => entry !== fn)
       );
     },
-    dispatchEvent(event = {}) {
-      for (const fn of listeners.get(event.type) || []) {
-        fn(event);
-      }
+    listenerCount(type) {
+      return (listeners.get(type) || []).length;
     },
     click() {
       for (const fn of listeners.get('click') || []) {
         fn({ target: el, preventDefault() {} });
       }
     },
-    focus() {
-      el.focused = true;
-      registry._activeElement = el;
-    },
     append(...nodes) {
       for (const n of nodes) {
+        detachFromParent(n);
+        n.parentNode = this;
         this.children.push(n);
       }
     },
+    prepend(...nodes) {
+      for (let i = nodes.length - 1; i >= 0; i -= 1) {
+        const n = nodes[i];
+        detachFromParent(n);
+        n.parentNode = this;
+        this.children.unshift(n);
+      }
+    },
     appendChild(node) {
+      detachFromParent(node);
+      node.parentNode = this;
       this.children.push(node);
       return node;
     },
+    insertAdjacentElement(pos, node) {
+      detachFromParent(node);
+      node.parentNode = this;
+      if (pos === 'afterend') {
+        this._afterend.push(node);
+      } else {
+        this.children.push(node);
+      }
+      return node;
+    },
     remove() {
+      detachFromParent(el);
       if (el.id) registry.delete(el.id);
     },
   };
   return el;
 }
 
-function createFakeEnv({ pageType = '', university = 'vit', storageThrows = false } = {}) {
+function createFakeEnv({
+  pageType = '',
+  university = 'vit',
+  storageThrows = false,
+  initialSession = {},
+  desktopMatches = false,
+  hasRightRail = true,
+  hasCalcShell = true,
+  matchMediaThrows = false,
+} = {}) {
   const registry = new Map();
-  registry._activeElement = null;
-  const docListeners = new Map();
   const winListeners = new Map();
-  const sessionData = new Map();
+  const sessionData = new Map(Object.entries(initialSession));
 
   const body = createFakeElement('body', registry);
   body.dataset = { university };
   if (pageType) body.dataset.page = pageType;
+
+  const rightRail = hasRightRail ? createFakeElement('aside', registry) : null;
+  if (rightRail) {
+    rightRail.setAttribute('class', 'workspace-right');
+    rightRail.children.push(createFakeElement('section', registry));
+  }
+
+  const calcShell = hasCalcShell ? createFakeElement('article', registry) : null;
+  if (calcShell) {
+    calcShell.setAttribute('class', 'calculator-shell');
+  }
+
+  const desktopQueryListeners = new Set();
+  let isDesktop = desktopMatches;
+  const desktopMql = {
+    media: '(min-width: 1120px)',
+    get matches() {
+      return isDesktop;
+    },
+    addEventListener(type, fn) {
+      if (type === 'change') desktopQueryListeners.add(fn);
+    },
+    removeEventListener(type, fn) {
+      if (type === 'change') desktopQueryListeners.delete(fn);
+    },
+  };
 
   const doc = {
     body,
@@ -132,31 +200,10 @@ function createFakeEnv({ pageType = '', university = 'vit', storageThrows = fals
     getElementById(id) {
       return registry.get(id) || null;
     },
-    addEventListener(type, fn) {
-      if (!docListeners.has(type)) docListeners.set(type, []);
-      docListeners.get(type).push(fn);
-    },
-    removeEventListener(type, fn) {
-      const list = docListeners.get(type);
-      if (!list) return;
-      docListeners.set(
-        type,
-        list.filter((entry) => entry !== fn)
-      );
-    },
-    emitKeydown(key) {
-      let prevented = false;
-      const evt = {
-        type: 'keydown',
-        key,
-        preventDefault() {
-          prevented = true;
-        },
-      };
-      for (const fn of docListeners.get('keydown') || []) {
-        fn(evt);
-      }
-      return prevented;
+    querySelector(sel) {
+      if (sel === '.workspace-right') return rightRail;
+      if (sel === '.calculator-shell') return calcShell;
+      return null;
     },
   };
 
@@ -176,6 +223,24 @@ function createFakeEnv({ pageType = '', university = 'vit', storageThrows = fals
 
   const win = {
     sessionStorage,
+    matchMedia(query) {
+      if (matchMediaThrows) {
+        throw new Error('matchMedia blocked');
+      }
+      if (query === '(min-width: 1120px)') {
+        return desktopMql;
+      }
+      return { matches: false, addEventListener() {}, removeEventListener() {} };
+    },
+    emitDesktopChange(nextMatches) {
+      isDesktop = Boolean(nextMatches);
+      for (const fn of Array.from(desktopQueryListeners)) {
+        fn({ matches: isDesktop, media: '(min-width: 1120px)' });
+      }
+    },
+    getDesktopListenerCount() {
+      return desktopQueryListeners.size;
+    },
     addEventListener(type, fn) {
       if (!winListeners.has(type)) winListeners.set(type, []);
       winListeners.get(type).push(fn);
@@ -188,6 +253,9 @@ function createFakeEnv({ pageType = '', university = 'vit', storageThrows = fals
         list.filter((entry) => entry !== fn)
       );
     },
+    getListenerCount(type) {
+      return (winListeners.get(type) || []).length;
+    },
     dispatchCustom(type) {
       for (const fn of winListeners.get(type) || []) {
         fn({ type });
@@ -195,53 +263,192 @@ function createFakeEnv({ pageType = '', university = 'vit', storageThrows = fals
     },
   };
 
-  return { doc, win, sessionData, registry };
+  return { doc, win, sessionData, registry, rightRail, calcShell };
 }
 
-test('color-tile-funnel.js has zero innerHTML/unsafe DOM sinks and builds exact UTM + ref URLs', () => {
+test('color-tile-funnel.js has zero unsafe DOM sinks, freezes 4 FEATURED_FUNNEL_GAMES, and builds Gaming Hub URLs', () => {
   const source = fs.readFileSync(path.join(ROOT, 'src/js/color-tile-funnel.js'), 'utf8');
   assert.doesNotMatch(
     source,
     /innerHTML|outerHTML|document\.write|insertAdjacentHTML|\beval\(|alert\(|confirm\(|prompt\(/
   );
 
+  assert.equal(Object.isFrozen(FEATURED_FUNNEL_GAMES), true);
+  assert.deepEqual(
+    FEATURED_FUNNEL_GAMES.map((g) => g.id),
+    ['world-cricket-league', 'reaction-tap', 'snake-zen', '2048']
+  );
+  for (const game of FEATURED_FUNNEL_GAMES) {
+    assert.equal(Object.isFrozen(game), true);
+    assert.ok(game.title && game.meta && game.path.startsWith('/games/') && game.badge && game.accent);
+  }
+
+  assert.equal(
+    buildGamingHubUrl(),
+    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=game_shelf&utm_campaign=gaming_hub&utm_content=all_games&ref_uni=vit&ref_page=vit_gpa'
+  );
+  assert.equal(
+    buildGamingHubUrl({
+      path: 'games/snake-zen/',
+      medium: 'Header!',
+      campaign: 'Gaming Hub',
+      content: 'snake-zen',
+      university: 'KTU',
+      contentGroup: 'college_ktu',
+    }),
+    'https://games.rajchandra.me/games/snake-zen/?utm_source=cgpa-calculator&utm_medium=header&utm_campaign=gaming_hub&utm_content=snake-zen&ref_uni=ktu&ref_page=college_ktu'
+  );
+
+  // Path normalization blocks external origins, schemes, and protocol-relative paths
+  for (const unsafePath of [
+    'https://evil.com/phish',
+    'javascript:alert(1)',
+    '//evil.com/phish',
+    '   ',
+    null,
+  ]) {
+    const parsed = new URL(buildGamingHubUrl({ path: unsafePath }));
+    assert.equal(parsed.origin, 'https://games.rajchandra.me');
+    assert.equal(parsed.pathname, '/');
+  }
+
+  // Token sanitization falls back cleanly on blank/invalid tokens
+  const sanitizedFallback = new URL(
+    buildGamingHubUrl({
+      medium: '///',
+      campaign: '',
+      content: null,
+      university: 123,
+      contentGroup: '///',
+    })
+  );
+  assert.equal(sanitizedFallback.searchParams.get('utm_medium'), 'game_shelf');
+  assert.equal(sanitizedFallback.searchParams.get('utm_campaign'), 'gaming_hub');
+  assert.equal(sanitizedFallback.searchParams.get('utm_content'), 'all_games');
+  assert.equal(sanitizedFallback.searchParams.get('ref_uni'), 'vit');
+  assert.equal(sanitizedFallback.searchParams.get('ref_page'), 'vit_gpa');
+
   const vitUrls = buildColorTileFunnelUrls({ university: 'vit', contentGroup: 'vit_gpa' });
   assert.equal(
+    vitUrls.hub,
+    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=game_shelf&utm_campaign=gaming_hub&utm_content=all_games&ref_uni=vit&ref_page=vit_gpa'
+  );
+  assert.equal(
+    vitUrls.cricket,
+    'https://games.rajchandra.me/games/world-cricket-league/?utm_source=cgpa-calculator&utm_medium=game_shelf&utm_campaign=gaming_hub&utm_content=world-cricket-league&ref_uni=vit&ref_page=vit_gpa'
+  );
+  assert.equal(
+    vitUrls.reaction,
+    'https://games.rajchandra.me/games/reaction-tap/?utm_source=cgpa-calculator&utm_medium=game_shelf&utm_campaign=gaming_hub&utm_content=reaction-tap&ref_uni=vit&ref_page=vit_gpa'
+  );
+  assert.equal(
+    vitUrls.snake,
+    'https://games.rajchandra.me/games/snake-zen/?utm_source=cgpa-calculator&utm_medium=game_shelf&utm_campaign=gaming_hub&utm_content=snake-zen&ref_uni=vit&ref_page=vit_gpa'
+  );
+  assert.equal(
+    vitUrls.game2048,
+    'https://games.rajchandra.me/games/2048/?utm_source=cgpa-calculator&utm_medium=game_shelf&utm_campaign=gaming_hub&utm_content=2048&ref_uni=vit&ref_page=vit_gpa'
+  );
+  assert.equal(
     vitUrls.daily,
-    'https://games.rajchandra.me/daily/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=daily_cta&ref_uni=vit&ref_page=vit_gpa'
+    'https://games.rajchandra.me/daily/?utm_source=cgpa-calculator&utm_medium=game_shelf&utm_campaign=gaming_hub&utm_content=daily_cta&ref_uni=vit&ref_page=vit_gpa'
   );
   assert.equal(
     vitUrls.classic,
-    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=classic_cta&ref_uni=vit&ref_page=vit_gpa'
+    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=game_shelf&utm_campaign=gaming_hub&utm_content=classic_cta&ref_uni=vit&ref_page=vit_gpa'
   );
 
   const annaUrls = buildColorTileFunnelUrls({
     university: 'ANNA',
     contentGroup: 'college_anna_target_cgpa',
   });
-  const parsedAnna = new URL(annaUrls.daily);
+  const parsedAnna = new URL(annaUrls.cricket);
   assert.equal(parsedAnna.searchParams.get('ref_uni'), 'anna');
   assert.equal(parsedAnna.searchParams.get('ref_page'), 'college_anna_target_cgpa');
 
-  const fallbackUrls = buildColorTileFunnelUrls({ university: '', contentGroup: '///' });
-  const parsedFallback = new URL(fallbackUrls.classic);
-  assert.equal(parsedFallback.searchParams.get('ref_uni'), 'vit');
-  assert.equal(parsedFallback.searchParams.get('ref_page'), 'vit_gpa');
+  const defaultUrls = buildColorTileFunnelUrls();
+  assert.equal(defaultUrls.hub, vitUrls.hub);
 });
 
-test('initColorTileFunnel skips sitemap and missing body, and prevents duplicate mount', () => {
+test('buildScoreGameNudge picks celebrate vs reset across ec, target, sc/gc/fc thresholds and invalid scores', () => {
+  const assertCelebrate = (nudge, uni = 'vit', page = 'vit_gpa') => {
+    assert.equal(nudge.label, 'Celebrate with 2-Over Cricket 3D ↗');
+    assert.equal(nudge.actionName, 'result_nudge_cricket');
+    assert.equal(nudge.gameId, 'world-cricket-league');
+    assert.equal(nudge.variant, 'celebrate');
+    assert.equal(nudge.external, true);
+    assert.equal(
+      nudge.href,
+      `https://games.rajchandra.me/games/world-cricket-league/?utm_source=cgpa-calculator&utm_medium=result_nudge&utm_campaign=gaming_hub&utm_content=celebrate_cricket&ref_uni=${uni}&ref_page=${page}`
+    );
+  };
+
+  const assertReset = (nudge, uni = 'vit', page = 'vit_gpa') => {
+    assert.equal(nudge.label, 'Quick 60s reset: Reaction Tap ↗');
+    assert.equal(nudge.actionName, 'result_nudge_reaction_tap');
+    assert.equal(nudge.gameId, 'reaction-tap');
+    assert.equal(nudge.variant, 'reset');
+    assert.equal(nudge.external, true);
+    assert.equal(
+      nudge.href,
+      `https://games.rajchandra.me/games/reaction-tap/?utm_source=cgpa-calculator&utm_medium=result_nudge&utm_campaign=gaming_hub&utm_content=reset_reaction_tap&ref_uni=${uni}&ref_page=${page}`
+    );
+  };
+
+  // Expected Marks (ec): >= 80 celebrates, < 80 resets
+  assertCelebrate(buildScoreGameNudge({ tab: 'ec', score: 80, university: 'vit', contentGroup: 'vit_expected_marks' }), 'vit', 'vit_expected_marks');
+  assertCelebrate(buildScoreGameNudge({ tab: 'EC', score: '91.5' }));
+  assertReset(buildScoreGameNudge({ tab: 'ec', score: 79.99, university: 'vit', contentGroup: 'vit_expected_marks' }), 'vit', 'vit_expected_marks');
+  assertReset(buildScoreGameNudge({ tab: 'ec', score: 0 }));
+
+  // Target CGPA (target): <= 8.5 celebrates, > 8.5 resets
+  assertCelebrate(buildScoreGameNudge({ tab: 'target', score: 8.5, university: 'anna', contentGroup: 'college_anna_target_cgpa' }), 'anna', 'college_anna_target_cgpa');
+  assertCelebrate(buildScoreGameNudge({ tab: 'target', score: 0 }));
+  assertReset(buildScoreGameNudge({ tab: 'target', score: 8.51, university: 'anna', contentGroup: 'college_anna_target_cgpa' }), 'anna', 'college_anna_target_cgpa');
+  assertReset(buildScoreGameNudge({ tab: 'target', score: 10.5 }));
+
+  // GPA / Quick CGPA / All-Sem CGPA (sc/gc/fc): >= 8.5 celebrates, < 8.5 resets
+  for (const tab of ['sc', 'gc', 'fc']) {
+    assertCelebrate(buildScoreGameNudge({ tab, score: 8.5, university: 'ktu', contentGroup: 'college_ktu' }), 'ktu', 'college_ktu');
+    assertCelebrate(buildScoreGameNudge({ tab, score: '9.40', university: 'srm', contentGroup: 'college_srm' }), 'srm', 'college_srm');
+    assertReset(buildScoreGameNudge({ tab, score: 8.49, university: 'ktu', contentGroup: 'college_ktu' }), 'ktu', 'college_ktu');
+    assertReset(buildScoreGameNudge({ tab, score: 6.2 }));
+  }
+
+  // Non-string tab defaults to 'sc'
+  assertCelebrate(buildScoreGameNudge({ tab: null, score: 8.6 }));
+  assertReset(buildScoreGameNudge({ tab: 123, score: 8.4 }));
+
+  // Invalid / non-finite / missing scores always fall back to reset
+  assertReset(buildScoreGameNudge());
+  for (const badScore of [null, undefined, true, false, '', '   ', Number.NaN, Number.POSITIVE_INFINITY, 'not-a-number']) {
+    assertReset(buildScoreGameNudge({ tab: 'ec', score: badScore }));
+    assertReset(buildScoreGameNudge({ tab: 'target', score: badScore }));
+    assertReset(buildScoreGameNudge({ tab: 'sc', score: badScore }));
+  }
+});
+
+test('initColorTileFunnel skips sitemap/missing doc, prevents duplicate mount, and builds 4-game Gaming Hub shelf DOM', () => {
+  assert.equal(initColorTileFunnel(), null);
   assert.equal(initColorTileFunnel({ doc: null }), null);
   assert.equal(initColorTileFunnel({ doc: {} }), null);
 
-  const sitemapEnv = createFakeEnv({ pageType: 'sitemap', university: 'all' });
-  assert.equal(initColorTileFunnel({ doc: sitemapEnv.doc, win: sitemapEnv.win }), null);
-  assert.equal(sitemapEnv.doc.getElementById('ct-funnel-root'), null);
+  const sitemapBodyEnv = createFakeEnv({ pageType: 'sitemap', university: 'all' });
+  assert.equal(initColorTileFunnel({ doc: sitemapBodyEnv.doc, win: sitemapBodyEnv.win }), null);
+  assert.equal(sitemapBodyEnv.doc.getElementById('ct-funnel-root'), null);
 
+  const sitemapParamEnv = createFakeEnv({ university: 'vit' });
+  assert.equal(
+    initColorTileFunnel({ doc: sitemapParamEnv.doc, win: sitemapParamEnv.win, pageType: 'sitemap' }),
+    null
+  );
+
+  // Body dataset university fallback + duplicate mount protection
   const calcEnv = createFakeEnv({ university: 'ktu' });
   const first = initColorTileFunnel({
     doc: calcEnv.doc,
     win: calcEnv.win,
-    university: 'ktu',
+    university: '',
     contentGroup: 'college_ktu',
   });
   assert.ok(first);
@@ -254,124 +461,206 @@ test('initColorTileFunnel skips sitemap and missing body, and prevents duplicate
     }),
     null
   );
+
+  const root = calcEnv.doc.getElementById('ct-funnel-root');
+  assert.equal(root, first.root);
+  assert.equal(root.tagName, 'SECTION');
+  assert.equal(root.className, 'gh-shelf');
+  assert.equal(root.getAttribute('aria-labelledby'), 'ct-funnel-title');
+
+  const [header, grid] = root.children;
+  assert.equal(header.className, 'gh-shelf-header');
+  assert.equal(header.children[0].children[0].id, 'ct-funnel-title');
+  assert.equal(header.children[0].children[0].textContent, 'Gaming Hub');
+  assert.equal(header.children[0].children[1].textContent, '12 free browser games · 5 in 3D');
+
+  const allLink = first.allLink;
+  assert.equal(allLink.id, 'ct-funnel-cta-all');
+  assert.equal(allLink.getAttribute('target'), '_blank');
+  assert.equal(allLink.getAttribute('rel'), 'noopener');
+  assert.doesNotMatch(allLink.getAttribute('rel'), /noreferrer/);
+  assert.equal(allLink.getAttribute('data-game-id'), 'all');
+  assert.equal(allLink.textContent, 'All 12 ↗');
+  assert.equal(
+    allLink.getAttribute('href'),
+    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=game_shelf&utm_campaign=gaming_hub&utm_content=all_games&ref_uni=ktu&ref_page=college_ktu'
+  );
+
+  assert.equal(grid.tagName, 'UL');
+  assert.equal(grid.className, 'gh-shelf-grid');
+  assert.equal(grid.getAttribute('role'), 'list');
+  assert.equal(grid.children.length, 4);
+  assert.equal(first.gameLinks.length, 4);
+
+  FEATURED_FUNNEL_GAMES.forEach((game, idx) => {
+    const li = grid.children[idx];
+    assert.equal(li.tagName, 'LI');
+    const chip = first.gameLinks[idx];
+    assert.equal(li.children[0], chip);
+    assert.equal(chip.id, `ct-funnel-cta-${game.id}`);
+    assert.equal(chip.className, 'gh-game-chip');
+    assert.equal(chip.getAttribute('target'), '_blank');
+    assert.equal(chip.getAttribute('rel'), 'noopener');
+    assert.doesNotMatch(chip.getAttribute('rel'), /noreferrer/);
+    assert.equal(chip.getAttribute('data-game-id'), game.id);
+    assert.equal(
+      chip.getAttribute('href'),
+      `https://games.rajchandra.me${game.path}?utm_source=cgpa-calculator&utm_medium=game_shelf&utm_campaign=gaming_hub&utm_content=${game.id}&ref_uni=ktu&ref_page=college_ktu`
+    );
+    const card = chip.children[0];
+    assert.equal(card.tagName, 'ARTICLE');
+    assert.equal(card.className, 'gh-game-chip-card');
+    assert.equal(card.children[0].children[0].getAttribute('aria-hidden'), 'true');
+    assert.equal(card.children[0].children[0].getAttribute('style'), `background-color: ${game.accent};`);
+    assert.equal(card.children[0].children[1].textContent, game.badge);
+    assert.equal(card.children[1].textContent, game.title);
+    assert.equal(card.children[2].textContent, game.meta);
+  });
 });
 
-test('open, close, backdrop, Escape key, rel="noopener", and post-calc pulse nudge behave cleanly', () => {
-  const { doc, win, sessionData } = createFakeEnv({ university: 'srm' });
-  const events = [];
-  const promoEvents = [];
-
-  const ctrl = initColorTileFunnel({
-    doc,
-    win,
-    university: 'srm',
-    contentGroup: 'college_srm',
-    track: (name, props) => events.push({ name, props }),
-    trackPromotionSelected: (params) => promoEvents.push(params),
+test('initColorTileFunnel places shelf by viewport (desktop rail vs below calc vs body fallback), relocates on matchMedia change, and cleans up on destroy()', () => {
+  // 1. Desktop (>= 1120px) prepends into .workspace-right
+  const desktopEnv = createFakeEnv({ university: 'vit', desktopMatches: true });
+  const desktopEvents = [];
+  const desktopCtrl = initColorTileFunnel({
+    doc: desktopEnv.doc,
+    win: desktopEnv.win,
+    university: 'vit',
+    contentGroup: 'vit_gpa',
+    track: (name, props) => desktopEvents.push({ name, props }),
   });
-
-  assert.ok(ctrl);
-  assert.equal(ctrl.drawer.hidden, true);
-  assert.equal(ctrl.backdrop.hidden, true);
-  assert.equal(ctrl.tabBtn.getAttribute('aria-expanded'), 'false');
-  assert.equal(ctrl.drawer.getAttribute('aria-hidden'), 'true');
-  assert.equal(ctrl.tabBtn.children[0].textContent, '🎨');
-  assert.equal(ctrl.tabBtn.children[1].textContent, 'Study Break');
-  assert.equal(ctrl.tabBtn.children[2].textContent, '8 games ›');
-  assert.equal(ctrl.tabBtn.children[2].getAttribute('aria-hidden'), 'true');
-
-  // Verify initial shown event fires once on load
-  assert.deepEqual(events, [
+  assert.equal(desktopEnv.rightRail.children[0], desktopCtrl.root);
+  assert.equal(desktopEnv.calcShell._afterend.length, 0);
+  assert.deepEqual(desktopEvents, [
     {
-      name: 'funnel_sidebar_shown',
-      props: { university: 'srm', content_group: 'college_srm' },
+      name: 'funnel_shelf_shown',
+      props: { university: 'vit', content_group: 'vit_gpa', placement: 'desktop_right_rail' },
     },
   ]);
 
-  // Verify CTAs have target="_blank", rel="noopener" (NEVER noreferrer), and exact UTMs
-  for (const cta of [ctrl.dailyCta, ctrl.classicCta]) {
-    assert.equal(cta.getAttribute('target'), '_blank');
-    assert.equal(cta.getAttribute('rel'), 'noopener');
-    assert.doesNotMatch(cta.getAttribute('rel'), /noreferrer/);
+  // 2. Mobile (< 1120px) mounts afterend of .calculator-shell and relocates dynamically on matchMedia change
+  const mobileEnv = createFakeEnv({ university: 'srm', desktopMatches: false });
+  const mobileEvents = [];
+  const mobileCtrl = initColorTileFunnel({
+    doc: mobileEnv.doc,
+    win: mobileEnv.win,
+    university: 'srm',
+    contentGroup: 'college_srm',
+    track: (name, props) => mobileEvents.push({ name, props }),
+  });
+  assert.equal(mobileEnv.calcShell._afterend[0], mobileCtrl.root);
+  assert.equal(mobileEnv.rightRail.children.includes(mobileCtrl.root), false);
+  assert.deepEqual(mobileEvents, [
+    {
+      name: 'funnel_shelf_shown',
+      props: { university: 'srm', content_group: 'college_srm', placement: 'mobile_below_calc' },
+    },
+  ]);
+
+  // Resize mobile -> desktop moves shelf to .workspace-right prepend
+  mobileEnv.win.emitDesktopChange(true);
+  assert.equal(mobileEnv.rightRail.children[0], mobileCtrl.root);
+  assert.equal(mobileEnv.calcShell._afterend.includes(mobileCtrl.root), false);
+
+  // Resize desktop -> mobile moves shelf back to .calculator-shell afterend
+  mobileEnv.win.emitDesktopChange(false);
+  assert.equal(mobileEnv.calcShell._afterend[0], mobileCtrl.root);
+  assert.equal(mobileEnv.rightRail.children.includes(mobileCtrl.root), false);
+
+  // Direct placeShelf() without event reads current matchMedia().matches
+  assert.equal(mobileCtrl.placeShelf(), 'mobile_below_calc');
+
+  // Listeners are registered before destroy()
+  assert.equal(mobileEnv.win.getDesktopListenerCount(), 1);
+  assert.equal(mobileEnv.win.getListenerCount('cgpa:calculation_completed'), 1);
+  assert.equal(mobileCtrl.allLink.listenerCount('click'), 1);
+
+  // destroy() unregisters all listeners and removes #ct-funnel-root
+  mobileCtrl.destroy();
+  assert.equal(mobileEnv.doc.getElementById('ct-funnel-root'), null);
+  assert.equal(mobileEnv.win.getDesktopListenerCount(), 0);
+  assert.equal(mobileEnv.win.getListenerCount('cgpa:calculation_completed'), 0);
+  assert.equal(mobileCtrl.allLink.listenerCount('click'), 0);
+  for (const link of mobileCtrl.gameLinks) {
+    assert.equal(link.listenerCount('click'), 0);
   }
-  assert.equal(
-    ctrl.dailyCta.getAttribute('href'),
-    'https://games.rajchandra.me/daily/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=daily_cta&ref_uni=srm&ref_page=college_srm'
-  );
-  assert.equal(
-    ctrl.classicCta.getAttribute('href'),
-    'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=funnel_sidebar&utm_campaign=study_break&utm_content=classic_cta&ref_uni=srm&ref_page=college_srm'
-  );
+  mobileEnv.win.emitDesktopChange(true);
+  assert.equal(mobileEnv.rightRail.children.includes(mobileCtrl.root), false);
 
-  // Post-calculation pulse nudge applies once per session and NEVER auto-opens drawer
-  win.dispatchCustom('cgpa:calculation_completed');
-  assert.equal(ctrl.tabBtn.classList.contains('ct-funnel-pulse'), true);
-  assert.equal(ctrl.drawer.hidden, true);
-  assert.equal(sessionData.get('cgpa_ct_funnel_nudge_shown'), '1');
-
-  // Clicking tab clears pulse, opens drawer, sets trigger='post_calc_nudge'
-  ctrl.tabBtn.click();
-  assert.equal(ctrl.drawer.hidden, false);
-  assert.equal(ctrl.backdrop.hidden, false);
-  assert.equal(ctrl.tabBtn.classList.contains('ct-funnel-pulse'), false);
-  assert.equal(ctrl.tabBtn.getAttribute('aria-expanded'), 'true');
-  assert.equal(ctrl.drawer.getAttribute('aria-hidden'), 'false');
-  assert.equal(ctrl.closeBtn.focused, true);
-  assert.deepEqual(events.at(-1), {
-    name: 'funnel_sidebar_opened',
-    props: { university: 'srm', content_group: 'college_srm', trigger: 'post_calc_nudge' },
+  // 3. Body fallback when both .workspace-right and .calculator-shell are absent, even if matchMedia throws
+  const fallbackEnv = createFakeEnv({
+    university: 'anna',
+    hasRightRail: false,
+    hasCalcShell: false,
+    matchMediaThrows: true,
   });
-
-  // Calling notifyCalculationCompleted while open or again in session is a no-op
-  ctrl.notifyCalculationCompleted();
-  assert.equal(ctrl.tabBtn.classList.contains('ct-funnel-pulse'), false);
-
-  // Escape closes drawer and restores focus to tab
-  const prevented = doc.emitKeydown('Escape');
-  assert.equal(prevented, true);
-  assert.equal(ctrl.drawer.hidden, true);
-  assert.equal(ctrl.backdrop.hidden, true);
-  assert.equal(ctrl.tabBtn.getAttribute('aria-expanded'), 'false');
-  assert.equal(ctrl.tabBtn.focused, true);
-  assert.deepEqual(events.at(-1), {
-    name: 'funnel_sidebar_dismissed',
-    props: { university: 'srm', content_group: 'college_srm' },
+  const fallbackEvents = [];
+  const fallbackCtrl = initColorTileFunnel({
+    doc: fallbackEnv.doc,
+    win: fallbackEnv.win,
+    university: 'anna',
+    contentGroup: 'college_anna',
+    track: (name, props) => fallbackEvents.push({ name, props }),
   });
-
-  // Non-Escape key does nothing; backdrop click and close button dismiss cleanly
-  assert.equal(doc.emitKeydown('Enter'), false);
-  ctrl.tabBtn.click();
-  assert.deepEqual(events.at(-1), {
-    name: 'funnel_sidebar_opened',
-    props: { university: 'srm', content_group: 'college_srm', trigger: 'tab_click' },
-  });
-  ctrl.backdrop.click();
-  assert.equal(ctrl.drawer.hidden, true);
-
-  ctrl.open('tab_click');
-  ctrl.open('tab_click'); // no-op when already open
-  ctrl.dailyCta.click();
-  assert.equal(promoEvents.length, 1);
-  assert.equal(promoEvents[0].promotion_id, 'funnel_color_tile_sidebar');
-  ctrl.closeBtn.click();
-  ctrl.close(); // no-op when already closed
-  assert.equal(ctrl.drawer.hidden, true);
-
-  // Toggle closes when open
-  ctrl.toggle();
-  assert.equal(ctrl.drawer.hidden, false);
-  ctrl.toggle();
-  assert.equal(ctrl.drawer.hidden, true);
-
-  // Cleanup removes listeners cleanly
-  ctrl.destroy();
-  assert.equal(doc.getElementById('ct-funnel-root'), null);
+  assert.equal(fallbackEnv.doc.body.children.includes(fallbackCtrl.root), true);
+  assert.deepEqual(fallbackEvents, [
+    {
+      name: 'funnel_shelf_shown',
+      props: { university: 'anna', content_group: 'college_anna', placement: 'body_fallback' },
+    },
+  ]);
 });
 
-test('funnel integrates with analytics.js for GA4 (beacon) + Mixpanel dual-write and handles blocked storage', () => {
+test('notifyCalculationCompleted highlights shelf once per session and tolerates blocked sessionStorage', () => {
+  const env = createFakeEnv({ university: 'vit' });
+  const ctrl = initColorTileFunnel({
+    doc: env.doc,
+    win: env.win,
+    university: 'vit',
+    contentGroup: 'vit_gpa',
+  });
+
+  assert.equal(ctrl.root.classList.contains('gh-shelf-highlight'), false);
+  env.win.dispatchCustom('cgpa:calculation_completed');
+  assert.equal(ctrl.root.classList.contains('gh-shelf-highlight'), true);
+  assert.equal(env.sessionData.get('cgpa_ct_funnel_nudge_shown'), '1');
+
+  ctrl.root.classList.remove('gh-shelf-highlight');
+  ctrl.notifyCalculationCompleted();
+  assert.equal(ctrl.root.classList.contains('gh-shelf-highlight'), false);
+
+  // Subsequent init in same session remembers cgpa_ct_funnel_nudge_shown === '1'
+  const secondEnv = createFakeEnv({
+    university: 'vit',
+    initialSession: { cgpa_ct_funnel_nudge_shown: '1' },
+  });
+  const secondCtrl = initColorTileFunnel({
+    doc: secondEnv.doc,
+    win: secondEnv.win,
+    university: 'vit',
+    contentGroup: 'vit_gpa',
+  });
+  secondCtrl.notifyCalculationCompleted();
+  assert.equal(secondCtrl.root.classList.contains('gh-shelf-highlight'), false);
+
+  // Blocked sessionStorage still highlights once in memory without throwing
+  const blockedEnv = createFakeEnv({ university: 'vit', storageThrows: true });
+  const blockedCtrl = initColorTileFunnel({
+    doc: blockedEnv.doc,
+    win: blockedEnv.win,
+    university: 'vit',
+    contentGroup: 'vit_gpa',
+  });
+  blockedCtrl.notifyCalculationCompleted();
+  assert.equal(blockedCtrl.root.classList.contains('gh-shelf-highlight'), true);
+  blockedCtrl.root.classList.remove('gh-shelf-highlight');
+  blockedCtrl.notifyCalculationCompleted();
+  assert.equal(blockedCtrl.root.classList.contains('gh-shelf-highlight'), false);
+});
+
+test('funnel integrates with analytics.js for GA4 (beacon) + Mixpanel dual-write and catches emitter errors', () => {
   const analyticsSource = fs.readFileSync(path.join(ROOT, 'src/js/analytics.js'), 'utf8');
   const gtagCalls = [];
-  const loadListeners = [];
 
   const mockAnalyticsDoc = {
     title: 'CGPA Calculator',
@@ -395,9 +684,7 @@ test('funnel integrates with analytics.js for GA4 (beacon) + Mixpanel dual-write
     gtag(...args) {
       gtagCalls.push(JSON.parse(JSON.stringify(args)));
     },
-    addEventListener(type, fn) {
-      if (type === 'load') loadListeners.push(fn);
-    },
+    addEventListener() {},
     clearTimeout() {},
   };
 
@@ -412,7 +699,7 @@ test('funnel integrates with analytics.js for GA4 (beacon) + Mixpanel dual-write
     decodeURIComponent,
   });
 
-  const { doc, win } = createFakeEnv({ university: 'vit', storageThrows: true });
+  const { doc, win } = createFakeEnv({ university: 'vit', desktopMatches: true });
   win.track = mockAnalyticsWin.track;
   win.trackPromotionSelected = mockAnalyticsWin.trackPromotionSelected;
 
@@ -423,59 +710,62 @@ test('funnel integrates with analytics.js for GA4 (beacon) + Mixpanel dual-write
     contentGroup: 'vit_quick_cgpa',
   });
 
-  assert.equal(gtagCalls[0][1], 'funnel_sidebar_shown');
+  assert.equal(gtagCalls[0][1], 'funnel_shelf_shown');
   assert.deepEqual(gtagCalls[0][2], {
     university: 'vit',
     content_group: 'vit_quick_cgpa',
+    placement: 'desktop_right_rail',
   });
 
-  ctrl.tabBtn.click();
-  assert.equal(gtagCalls[1][1], 'funnel_sidebar_opened');
-  assert.deepEqual(gtagCalls[1][2], {
-    university: 'vit',
-    content_group: 'vit_quick_cgpa',
-    trigger: 'tab_click',
-  });
+  // Click each featured game link + all-games link
+  for (const link of [ctrl.allLink, ...ctrl.gameLinks]) {
+    const gameId = link.getAttribute('data-game-id');
+    link.click();
 
-  ctrl.dailyCta.click();
-  const clickedGa = gtagCalls.find((call) => call[1] === 'funnel_sidebar_clicked');
-  assert.ok(clickedGa);
-  assert.deepEqual(clickedGa[2], {
-    target_app: 'color_tile',
-    cta_variant: 'daily',
-    university: 'vit',
-    content_group: 'vit_quick_cgpa',
-    transport_type: 'beacon',
-  });
+    const clickedGa = gtagCalls.filter((call) => call[1] === 'funnel_game_clicked').at(-1);
+    assert.ok(clickedGa);
+    assert.deepEqual(clickedGa[2], {
+      target_app: 'gaming_hub',
+      game_id: gameId,
+      cta_variant: gameId,
+      university: 'vit',
+      content_group: 'vit_quick_cgpa',
+      transport_type: 'beacon',
+    });
 
-  const selectPromoGa = gtagCalls.find((call) => call[1] === 'select_promotion');
-  assert.ok(selectPromoGa);
-  assert.equal(selectPromoGa[2].promotion_id, 'funnel_color_tile_sidebar');
-  assert.equal(selectPromoGa[2].promotion_name, 'Study Break Games');
-  assert.equal(selectPromoGa[2].creative_slot, 'popout_sidebar');
-  assert.equal(selectPromoGa[2].affiliation, 'raj_chandra');
-  assert.equal(selectPromoGa[2].transport_type, 'beacon');
+    const selectPromoGa = gtagCalls.filter((call) => call[1] === 'select_promotion').at(-1);
+    assert.ok(selectPromoGa);
+    assert.equal(selectPromoGa[2].promotion_id, 'funnel_gaming_hub_shelf');
+    assert.equal(selectPromoGa[2].promotion_name, 'Gaming Hub');
+    assert.equal(selectPromoGa[2].creative_name, gameId);
+    assert.equal(selectPromoGa[2].creative_slot, 'game_shelf');
+    assert.equal(selectPromoGa[2].affiliation, 'raj_chandra');
+    assert.equal(selectPromoGa[2].transport_type, 'beacon');
+    assert.equal(selectPromoGa[2].items[0].item_id, 'funnel_gaming_hub_shelf');
+  }
 
-  ctrl.classicCta.click();
-  const classicGa = gtagCalls.filter((call) => call[1] === 'funnel_sidebar_clicked').at(-1);
-  assert.equal(classicGa[2].cta_variant, 'classic');
-  assert.equal(classicGa[2].transport_type, 'beacon');
-
-  // Mixpanel queue received all funnel events
+  // Mixpanel queue received funnel_shelf_shown, funnel_game_clicked, and select_promotion
   const mixpanelEvents = mockAnalyticsWin.mixpanel
     .filter((entry) => Array.isArray(entry) && entry[0] === 'track')
     .map((entry) => entry[1]);
-  assert.equal(mixpanelEvents.includes('funnel_sidebar_shown'), true);
-  assert.equal(mixpanelEvents.includes('funnel_sidebar_opened'), true);
-  assert.equal(mixpanelEvents.includes('funnel_sidebar_clicked'), true);
+  assert.equal(mixpanelEvents.includes('funnel_shelf_shown'), true);
+  assert.equal(mixpanelEvents.includes('funnel_game_clicked'), true);
   assert.equal(mixpanelEvents.includes('select_promotion'), true);
 
-  // Blocked sessionStorage still allows pulse nudge safely
-  ctrl.closeBtn.click();
-  ctrl.notifyCalculationCompleted();
-  assert.equal(ctrl.tabBtn.classList.contains('ct-funnel-pulse'), true);
+  // Custom callbacks + analytics error tolerance when default emitters throw
+  const customPromoEvents = [];
+  const customEnv = createFakeEnv({ university: 'anna' });
+  const customCtrl = initColorTileFunnel({
+    doc: customEnv.doc,
+    win: customEnv.win,
+    university: 'anna',
+    contentGroup: 'college_anna',
+    trackPromotionSelected: (p) => customPromoEvents.push(p),
+  });
+  customCtrl.allLink.click();
+  assert.equal(customPromoEvents.length, 1);
+  assert.equal(customPromoEvents[0].creative_slot, 'game_shelf');
 
-  // Analytics throwing inside defaultTrack / defaultTrackPromotionSelected never breaks UI
   const errEnv = createFakeEnv({ university: 'vit' });
   errEnv.win.track = () => {
     throw new Error('ga blocked');
@@ -489,49 +779,30 @@ test('funnel integrates with analytics.js for GA4 (beacon) + Mixpanel dual-write
     university: '',
     contentGroup: '',
   });
-  errCtrl.open();
-  errCtrl.dailyCta.click();
-  errCtrl.close();
-  assert.equal(errCtrl.drawer.hidden, true);
-});
+  errCtrl.allLink.click();
+  errCtrl.gameLinks[0].click();
+  errCtrl.destroy();
+  assert.equal(errEnv.doc.getElementById('ct-funnel-root'), null);
 
-test('initColorTileFunnel inserts after .calculator-shell when present, falls back to body, and CSS keeps mobile in-flow + desktop 1120px gutter', () => {
-  const { doc, win } = createFakeEnv({ university: 'vit' });
-  const insertions = [];
-  const calcShell = {
-    insertAdjacentElement(pos, node) {
-      insertions.push({ pos, node });
-    },
+  // Tolerates win=null, missing dataset/querySelector/prepend/insertAdjacentElement, and absent win.track
+  const bareRegistry = new Map();
+  const bareBody = createFakeElement('body', bareRegistry);
+  delete bareBody.dataset;
+  const bareDoc = {
+    body: bareBody,
+    createElement: (tag) => createFakeElement(tag, bareRegistry),
+    querySelector: (sel) => (sel === '.workspace-right' || sel === '.calculator-shell' ? {} : null),
   };
-  doc.querySelector = (sel) => (sel === '.calculator-shell' ? calcShell : null);
-
-  const ctrl = initColorTileFunnel({
-    doc,
-    win,
-    university: 'vit',
-    contentGroup: 'vit_gpa',
+  const bareCtrl = initColorTileFunnel({
+    doc: bareDoc,
+    win: null,
+    university: '',
+    contentGroup: '',
   });
-  assert.equal(insertions.length, 1);
-  assert.equal(insertions[0].pos, 'afterend');
-  assert.equal(insertions[0].node, ctrl.root);
-  assert.equal(doc.body.children.includes(ctrl.root), false);
-
-  // Fallback to doc.body when .calculator-shell is absent
-  const fallbackEnv = createFakeEnv({ university: 'anna' });
-  fallbackEnv.doc.querySelector = () => null;
-  const fallbackCtrl = initColorTileFunnel({
-    doc: fallbackEnv.doc,
-    win: fallbackEnv.win,
-    university: 'anna',
-    contentGroup: 'college_anna',
-  });
-  assert.equal(fallbackEnv.doc.body.children.includes(fallbackCtrl.root), true);
-
-  // CSS rules: mobile in-flow static bar, mobile bottom-sheet drawer, desktop >= 1120px right gutter + vertical tab
-  const css = fs.readFileSync(path.join(ROOT, 'src/css/app.css'), 'utf8');
-  assert.match(css, /button\.ct-funnel-tab,\s*button\.ct-funnel-tab:focus\s*\{[\s\S]*?position:\s*static;\s*width:\s*100%;/);
-  assert.match(css, /\.ct-funnel-drawer\s*\{[\s\S]*?bottom:\s*0;[\s\S]*?border-radius:\s*20px 20px 0 0;/);
-  assert.match(css, /@media \(min-width: 1120px\)\s*\{[\s\S]*?\.page-main\s*\{[\s\S]*?padding-inline-end:\s*max\(clamp\(1rem, 2vw, 1\.75rem\), 3rem\);/);
-  assert.match(css, /@media \(min-width: 1120px\)\s*\{[\s\S]*?\.ct-funnel-tab-hint\s*\{\s*display:\s*none;\s*\}/);
-  assert.doesNotMatch(css, /padding-block-end:\s*calc\(4rem \+ env\(safe-area-inset-bottom/);
+  assert.ok(bareCtrl);
+  assert.equal(bareBody.children.includes(bareCtrl.root), true);
+  bareCtrl.allLink.click();
+  bareCtrl.notifyCalculationCompleted();
+  assert.equal(bareCtrl.root.classList.contains('gh-shelf-highlight'), true);
+  bareCtrl.destroy();
 });

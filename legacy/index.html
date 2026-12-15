@@ -74,7 +74,7 @@
             var uni = 'vit';
             var cg = 'vit_legacy';
             var suppressed = isWebdriver || isAgentOptOut || (!isProd && !debug);
-            window.__cgpaAnalyticsCtx = { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v33', suppressed: suppressed };
+            window.__cgpaAnalyticsCtx = { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v35', suppressed: suppressed };
             if (suppressed) { window['ga-disable-G-65WDQ61WWG'] = true; return; }
             var s = document.createElement('script');
             s.async = true;
@@ -82,7 +82,7 @@
             s.src = 'https://www.googletagmanager.com/gtag/js?id=G-65WDQ61WWG';
             document.head.appendChild(s);
             gtag('js', new Date());
-            gtag('set', { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v33' });
+            gtag('set', { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v35' });
             gtag('set', 'user_properties', { university: uni, ui_version: 'legacy', display_mode: dm, launch_mode: dm, is_pwa: isPwa, app_surface: 'legacy' });
             var cfg = { content_group: cg };
             if (debug) { cfg.debug_mode = true; cfg.traffic_type = 'internal'; }
@@ -162,11 +162,96 @@
         .legacy-ad-slot.is-unfilled {
             display: none !important;
         }
+        #legacy-nav-games,
+        #legacy-nav-games:focus {
+            color: #f8f9fa !important;
+            border-color: rgba(248, 249, 250, 0.65) !important;
+            white-space: nowrap;
+        }
+        #legacy-nav-games:hover,
+        #legacy-nav-games:active {
+            color: #0b192c !important;
+            background-color: #f8f9fa !important;
+            border-color: #f8f9fa !important;
+        }
+        #legacy-nav-games:focus-visible {
+            outline: 2px solid #7dd3fc !important;
+            outline-offset: 2px;
+        }
+        .legacy-games-card {
+            max-width: 700px;
+            margin: 1rem auto;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(26, 25, 23, 0.16);
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        [data-bs-theme="dark"] .legacy-games-card {
+            background-color: #1e293b;
+            border-color: rgba(241, 245, 249, 0.18);
+            color: #f1f5f9;
+        }
+        .legacy-games-card h2 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin: 0 0 0.25rem;
+            line-height: 1.3;
+            color: inherit;
+        }
+        .legacy-games-card p {
+            font-size: 0.875rem;
+            font-weight: 400;
+            margin: 0 0 0.75rem;
+            line-height: 1.4;
+            color: #475569;
+        }
+        [data-bs-theme="dark"] .legacy-games-card p {
+            color: #cbd5e1;
+        }
+        .legacy-games-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .legacy-games-card .btn-outline-primary,
+        .legacy-games-card .btn-outline-primary:focus {
+            color: #0a58ca !important;
+            border-color: rgba(10, 88, 202, 0.45) !important;
+            background-color: transparent !important;
+            font-weight: 500;
+        }
+        .legacy-games-card .btn-outline-primary:hover,
+        .legacy-games-card .btn-outline-primary:active {
+            color: #ffffff !important;
+            background-color: #0a58ca !important;
+            border-color: #0a58ca !important;
+        }
+        .legacy-games-card .btn-outline-primary:focus-visible {
+            outline: 2px solid #0a58ca !important;
+            outline-offset: 2px;
+        }
+        [data-bs-theme="dark"] .legacy-games-card .btn-outline-primary,
+        [data-bs-theme="dark"] .legacy-games-card .btn-outline-primary:focus {
+            color: #93c5fd !important;
+            border-color: rgba(147, 197, 253, 0.45) !important;
+            background-color: transparent !important;
+        }
+        [data-bs-theme="dark"] .legacy-games-card .btn-outline-primary:hover,
+        [data-bs-theme="dark"] .legacy-games-card .btn-outline-primary:active {
+            color: #0f172a !important;
+            background-color: #93c5fd !important;
+            border-color: #93c5fd !important;
+        }
+        [data-bs-theme="dark"] .legacy-games-card .btn-outline-primary:focus-visible {
+            outline: 2px solid #93c5fd !important;
+            outline-offset: 2px;
+        }
     </style>
 
     <!-- jQuery (used by classic v1 UI) -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
-    <script src="/src/js/analytics.js?v=28" defer fetchpriority="low"></script>
+    <script src="/src/js/analytics.js?v=29" defer fetchpriority="low"></script>
 </head>
 <body data-university="vit" data-ui-version="legacy">
     <!-- Classic Navigation Bar -->
@@ -194,6 +279,7 @@
                     </li>
                 </ul>
                 <div class="d-flex align-items-center gap-2">
+                    <a id="legacy-nav-games" class="btn btn-sm btn-outline-light fw-semibold" href="https://games.rajchandra.me/?utm_source=cgpa-calculator&amp;utm_medium=legacy_nav&amp;utm_campaign=gaming_hub&amp;ref_uni=vit&amp;ref_page=vit_legacy" target="_blank" rel="noopener">Games ↗</a>
                     <a id="switch-to-v2-btn" class="btn btn-sm btn-info fw-semibold" href="/?ui=v2">Switch to 2.0 UI</a>
                 </div>
             </div>
@@ -706,6 +792,17 @@
                 <aside class="legacy-ad-slot legacy-ad-slot--rect d-none d-lg-flex" data-ad-slot="6993669367" data-ad-format="auto" data-ad-location="legacy_post_calc_banner" aria-label="Advertisement">
                     <span class="legacy-ad-label">Advertisement</span>
                 </aside>
+
+                <section id="legacy-games-card" class="legacy-games-card" aria-labelledby="legacy-games-title">
+                    <h2 id="legacy-games-title">Need a quick study break?</h2>
+                    <p>Play a 2-minute game on Gaming Hub (12 free browser games, 5 in 3D).</p>
+                    <div class="legacy-games-chips">
+                        <a class="btn btn-sm btn-outline-primary" data-legacy-game="world-cricket-league" href="https://games.rajchandra.me/games/world-cricket-league/?utm_source=cgpa-calculator&amp;utm_medium=legacy_card&amp;utm_campaign=gaming_hub&amp;utm_content=cricket&amp;ref_uni=vit&amp;ref_page=vit_legacy" target="_blank" rel="noopener">Cricket 3D ↗</a>
+                        <a class="btn btn-sm btn-outline-primary" data-legacy-game="reaction-tap" href="https://games.rajchandra.me/games/reaction-tap/?utm_source=cgpa-calculator&amp;utm_medium=legacy_card&amp;utm_campaign=gaming_hub&amp;utm_content=reaction_tap&amp;ref_uni=vit&amp;ref_page=vit_legacy" target="_blank" rel="noopener">Reaction Tap ↗</a>
+                        <a class="btn btn-sm btn-outline-primary" data-legacy-game="2048" href="https://games.rajchandra.me/games/2048/?utm_source=cgpa-calculator&amp;utm_medium=legacy_card&amp;utm_campaign=gaming_hub&amp;utm_content=2048&amp;ref_uni=vit&amp;ref_page=vit_legacy" target="_blank" rel="noopener">2048 Chill ↗</a>
+                        <a class="btn btn-sm btn-outline-primary" data-legacy-game="all" href="https://games.rajchandra.me/?utm_source=cgpa-calculator&amp;utm_medium=legacy_card&amp;utm_campaign=gaming_hub&amp;utm_content=all_games&amp;ref_uni=vit&amp;ref_page=vit_legacy" target="_blank" rel="noopener">All 12 Games ↗</a>
+                    </div>
+                </section>
             </main>
 
             <!-- Right Desktop Rail Ads (lg >= 992px only) -->
@@ -750,6 +847,7 @@
     <div class="col-lg-12 common-footer-container bg-dark">
         <footer class="p-4 text-center">
             &copy; 2017&ndash;<span id="thisYear"></span> <a href="https://rajchandra.me?utm_source=cgpa-calculator&amp;utm_medium=footer" target="_blank" rel="noopener">Raj Chandra</a>. All Rights Reserved.<br>
+            <a id="legacy-footer-games" href="https://games.rajchandra.me/?utm_source=cgpa-calculator&amp;utm_medium=legacy_footer&amp;utm_campaign=gaming_hub&amp;ref_uni=vit&amp;ref_page=vit_legacy" target="_blank" rel="noopener">Gaming Hub</a> &middot;
             <a href="https://www.linkedin.com/in/rajchandra3/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fa-brands fa-linkedin" aria-hidden="true" style="font-size: 23px; color: white;"></i></a> &nbsp;
             <a href="https://github.com/rajchandra3/cgpa-calculator" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="fa-brands fa-github" aria-hidden="true" style="font-size: 23px; color: white;"></i></a>
         </footer>
@@ -757,6 +855,6 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
-    <script src="/legacy/js/legacy.js?v=24" defer></script>
+    <script src="/legacy/js/legacy.js?v=25" defer></script>
 </body>
 </html>

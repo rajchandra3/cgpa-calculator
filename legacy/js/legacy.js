@@ -84,7 +84,11 @@
           .replace(/^_+|_+$/g, '')
           .slice(0, 40);
         if (normalized && normalized !== 'page_view') {
-          window.gtag('event', normalized, payload);
+          var gtagPayload =
+            normalized === 'legacy_games_clicked' && !payload.transport_type
+              ? Object.assign({ transport_type: 'beacon' }, payload)
+              : payload;
+          window.gtag('event', normalized, gtagPayload);
         }
       }
     } catch (err) {
@@ -422,6 +426,46 @@
           destination_domain: info.destinationDomain,
           calculator: currentTab,
         });
+      });
+    }
+
+    // Gaming Hub legacy funnel click tracking
+    function trackLegacyGamesClick(placement, gameId) {
+      var resolvedGameId = gameId || 'all';
+      trackLegacy('legacy_games_clicked', {
+        placement: placement,
+        game_id: resolvedGameId,
+        calculator: getActiveTabFromUrl(),
+      });
+      if (typeof window.trackPromotionSelected === 'function') {
+        window.trackPromotionSelected({
+          promotion_id: 'legacy_gaming_hub',
+          promotion_name: 'Gaming Hub Legacy Funnel',
+          creative_name: resolvedGameId,
+          creative_slot: placement,
+          affiliation: 'raj_chandra',
+          university: 'vit',
+        });
+      }
+    }
+
+    var legacyNavGamesEl = document.getElementById('legacy-nav-games');
+    if (legacyNavGamesEl) {
+      legacyNavGamesEl.addEventListener('click', function () {
+        trackLegacyGamesClick('legacy_nav', 'all');
+      });
+    }
+
+    document.querySelectorAll('#legacy-games-card a[data-legacy-game]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        trackLegacyGamesClick('legacy_card', el.getAttribute('data-legacy-game') || 'all');
+      });
+    });
+
+    var legacyFooterGamesEl = document.getElementById('legacy-footer-games');
+    if (legacyFooterGamesEl) {
+      legacyFooterGamesEl.addEventListener('click', function () {
+        trackLegacyGamesClick('legacy_footer', 'all');
       });
     }
 

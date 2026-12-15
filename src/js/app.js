@@ -13,8 +13,12 @@ import {
   renderPersonalPromo,
   resolveAnnouncementBanner,
   resolvePromoAffiliation,
-} from './promos.js?v=2';
-import { initColorTileFunnel } from './color-tile-funnel.js';
+} from './promos.js?v=3';
+import {
+  buildGamingHubUrl,
+  buildScoreGameNudge,
+  initColorTileFunnel,
+} from './color-tile-funnel.js?v=2';
 
 const THEME_STORAGE_KEY = 'color-scheme';
 const UI_VERSION_STORAGE_KEY = 'cgpa_ui_version';
@@ -270,7 +274,22 @@ function initApp() {
         ? 'homescreen'
         : 'web';
   const shortcutSlug = typeof bootCtx.shortcut_slug === 'string' ? bootCtx.shortcut_slug : '';
-  let pageTab = isSitemapPage ? 'sitemap' : 'sc';
+  const initialSearchParams = new URLSearchParams(window.location?.search || '');
+  const initialTabParam = initialSearchParams.get('tab');
+  const initialRoleTabs = isSitemapPage
+    ? []
+    : Array.from(document.querySelectorAll('[role="tab"][data-tab]'))
+        .map((btn) => btn.dataset.tab)
+        .filter(Boolean);
+  let pageTab = isSitemapPage
+    ? 'sitemap'
+    : resolveTabId(initialTabParam, initialRoleTabs) ||
+      document.querySelector('.mode-tab[aria-current="page"][data-tab]')?.dataset?.tab ||
+      'sc';
+  const bootContentGroup =
+    typeof bootCtx.content_group === 'string' && bootCtx.content_group
+      ? bootCtx.content_group
+      : `${config.id}_${pageTab}`;
 
   // 1. Live Polite Announcer + Validation / ARIA Sync
   const announcer = document.createElement('div');
@@ -684,6 +703,59 @@ function initApp() {
     });
   }
 
+  const headerGamesLink = document.getElementById('header-games-link');
+  const footerGamesLink = document.getElementById('footer-games-link');
+
+  function syncGamesNavLinks() {
+    if (typeof buildGamingHubUrl !== 'function') return;
+    if (headerGamesLink) {
+      headerGamesLink.setAttribute(
+        'href',
+        buildGamingHubUrl({
+          path: '/',
+          medium: 'header',
+          campaign: 'gaming_hub',
+          content: `header_${analyticsUniversity}_${pageTab}`,
+          university: analyticsUniversity,
+          contentGroup: bootContentGroup,
+        })
+      );
+    }
+    if (footerGamesLink) {
+      footerGamesLink.setAttribute(
+        'href',
+        buildGamingHubUrl({
+          path: '/',
+          medium: 'footer',
+          campaign: 'gaming_hub',
+          content: `footer_${analyticsUniversity}_${pageTab}`,
+          university: analyticsUniversity,
+          contentGroup: bootContentGroup,
+        })
+      );
+    }
+  }
+
+  syncGamesNavLinks();
+  if (headerGamesLink) {
+    headerGamesLink.addEventListener('click', () => {
+      trackEvent('header_games_clicked', {
+        university: analyticsUniversity,
+        content_group: bootContentGroup,
+        from_tab: pageTab,
+      });
+      window.trackPromotionSelected?.({
+        promotion_id: 'header_gaming_hub',
+        promotion_name: 'Gaming Hub Header Link',
+        creative_name: 'header_games',
+        creative_slot: 'site_header',
+        affiliation: 'raj_chandra',
+        university: analyticsUniversity,
+        tab: pageTab,
+      });
+    });
+  }
+
   if (isSitemapPage) {
     document.addEventListener('click', (e) => {
       const link = e.target?.closest?.('a[href]');
@@ -969,6 +1041,7 @@ function initApp() {
     }
 
     pageTab = target;
+    syncGamesNavLinks();
 
     if (trackChange && target !== previousTab) {
       clearPersonalPromo();
@@ -1028,8 +1101,6 @@ function initApp() {
     });
   });
 
-  const initialSearchParams = new URLSearchParams(window.location.search);
-  const initialTabParam = initialSearchParams.get('tab');
   const activeTab = activateTab(initialTabParam, {
     updateHistory: false,
     scroll: false,
@@ -1040,6 +1111,7 @@ function initApp() {
     activeTab ||
     document.querySelector('.mode-tab[aria-current="page"][data-tab]')?.dataset?.tab ||
     'sc';
+  syncGamesNavLinks();
   const hasCarryForwardParams =
     (pageTab === 'gc' && (initialSearchParams.has('gpa') || initialSearchParams.has('c'))) ||
     (pageTab === 'target' &&
@@ -1095,25 +1167,60 @@ function initApp() {
     if (scroll) revealElement(container, { smooth: true });
   }
 
+  function withScoreGameNudge(actions, tab, score) {
+    if (typeof buildScoreGameNudge !== 'function') return actions;
+    const nudge = buildScoreGameNudge({
+      tab,
+      score,
+      university: config.id,
+      contentGroup: bootContentGroup,
+    });
+    return nudge ? [...actions, nudge] : actions;
+  }
+
   function renderNextActions(container, actions, fromTab) {
     if (!container) return;
-    if (!Array.isArray(actions) || actions.length === 0) {
+    const validActions = Array.isArray(actions) ? actions.filter(Boolean) : [];
+    if (validActions.length === 0) {
       container.hidden = true;
       container.replaceChildren();
       return;
     }
-    const links = actions.map((item) => {
-      const link = createEl(
-        'a',
-        { class: 'btn btn-subtle btn-next-step', href: item.href },
-        item.label
-      );
+    const links = validActions.map((item) => {
+      const attrs = {
+        class: item.external
+          ? 'btn btn-subtle btn-next-step btn-next-step--game'
+          : 'btn btn-subtle btn-next-step',
+        href: item.href,
+      };
+      if (item.external) {
+        attrs.target = '_blank';
+        attrs.rel = 'noopener';
+      }
+      const link = createEl('a', attrs, item.label);
       link.addEventListener('click', () => {
         trackEvent('next_step_clicked', {
           from_tab: fromTab,
           target_action: item.actionName,
           university: config.id,
         });
+        if (item.external && item.gameId) {
+          trackEvent('result_game_clicked', {
+            from_tab: fromTab,
+            game_id: item.gameId,
+            variant: item.variant || '',
+            university: config.id,
+          });
+          window.trackPromotionSelected?.({
+            promotion_id: 'result_nudge_gaming_hub',
+            promotion_name: 'Gaming Hub Result Nudge',
+            creative_name: item.gameId,
+            creative_slot: 'result_next_actions',
+            affiliation: 'raj_chandra',
+            university: config.id,
+            tab: fromTab,
+          });
+        }
       });
       return link;
     });
@@ -1332,7 +1439,7 @@ function initApp() {
                 actionName: 'plan_target_cgpa',
               },
             ];
-      renderNextActions(gpaNextActionsEl, gpaActions, 'sc');
+      renderNextActions(gpaNextActionsEl, withScoreGameNudge(gpaActions, 'sc', res.gpa), 'sc');
       schedulePersonalPromo(
         { ok: true, tab: 'sc', result: res.gpa, credits: res.totalCredits },
         { immediate: true, forceShuffle: isSubmit }
@@ -1559,7 +1666,7 @@ function initApp() {
           actionName: 'go_to_semester_gpa',
         });
       }
-      renderNextActions(quickNextActionsEl, quickActions, 'gc');
+      renderNextActions(quickNextActionsEl, withScoreGameNudge(quickActions, 'gc', res.cgpa), 'gc');
       schedulePersonalPromo(
         { ok: true, tab: 'gc', result: res.cgpa, credits: res.totalCredits },
         { immediate: isSubmit }
@@ -1727,22 +1834,19 @@ function initApp() {
         `Internals: ${res.internals}/60 · ${res.modeLabel}`,
         { scroll: isSubmit }
       );
-      renderNextActions(
-        ecNextActionsEl,
-        [
-          {
-            label: 'See how this impacts Semester GPA →',
-            href: '/',
-            actionName: 'go_to_semester_gpa',
-          },
-          {
-            label: 'Can I still reach my target CGPA? →',
-            href: '/target-cgpa/?uni=vit',
-            actionName: 'plan_target_cgpa',
-          },
-        ],
-        'ec'
-      );
+      const ecActions = [
+        {
+          label: 'See how this impacts Semester GPA →',
+          href: '/',
+          actionName: 'go_to_semester_gpa',
+        },
+        {
+          label: 'Can I still reach my target CGPA? →',
+          href: '/target-cgpa/?uni=vit',
+          actionName: 'plan_target_cgpa',
+        },
+      ];
+      renderNextActions(ecNextActionsEl, withScoreGameNudge(ecActions, 'ec', res.marks), 'ec');
       schedulePersonalPromo({ ok: true, tab: 'ec', result: res.marks }, { immediate: isSubmit });
       recordCalculation(
         'ec',
@@ -1959,7 +2063,7 @@ function initApp() {
           actionName: 'go_to_semester_gpa',
         });
       }
-      renderNextActions(allSemNextActionsEl, allSemActions, 'fc');
+      renderNextActions(allSemNextActionsEl, withScoreGameNudge(allSemActions, 'fc', res.cgpa), 'fc');
       schedulePersonalPromo(
         { ok: true, tab: 'fc', result: res.cgpa, credits: res.totalCredits },
         { immediate: isSubmit }
@@ -2199,20 +2303,21 @@ function initApp() {
       const simLabel = isImpossible
         ? 'Simulate max Semester GPA →'
         : `Simulate ${res.formatted} Semester GPA →`;
+      const targetActions = [
+        {
+          label: simLabel,
+          href: '/',
+          actionName: 'simulate_semester_gpa',
+        },
+        {
+          label: 'Check Quick CGPA →',
+          href: '/quick-cgpa/',
+          actionName: 'go_to_quick_cgpa',
+        },
+      ];
       renderNextActions(
         targetNextActionsEl,
-        [
-          {
-            label: simLabel,
-            href: '/',
-            actionName: 'simulate_semester_gpa',
-          },
-          {
-            label: 'Check Quick CGPA →',
-            href: '/quick-cgpa/',
-            actionName: 'go_to_quick_cgpa',
-          },
-        ],
+        withScoreGameNudge(targetActions, 'target', res.requiredGpa),
         'target'
       );
       schedulePersonalPromo(
@@ -2798,10 +2903,7 @@ function initApp() {
 
   colorTileFunnel = initColorTileFunnel({
     university: config.id,
-    contentGroup:
-      typeof bootCtx.content_group === 'string' && bootCtx.content_group
-        ? bootCtx.content_group
-        : `${config.id}_${pageTab}`,
+    contentGroup: bootContentGroup,
     track: trackEvent,
     trackPromotionSelected: (params) => window.trackPromotionSelected?.(params),
   });
