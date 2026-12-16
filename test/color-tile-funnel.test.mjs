@@ -276,7 +276,7 @@ test('color-tile-funnel.js has zero unsafe DOM sinks, freezes 4 FEATURED_FUNNEL_
   assert.equal(Object.isFrozen(FEATURED_FUNNEL_GAMES), true);
   assert.deepEqual(
     FEATURED_FUNNEL_GAMES.map((g) => g.id),
-    ['world-cricket-league', 'reaction-tap', 'snake-zen', '2048']
+    ['cube-runner-3d', 'world-cricket-league', 'reaction-tap', 'snake-zen']
   );
   for (const game of FEATURED_FUNNEL_GAMES) {
     assert.equal(Object.isFrozen(game), true);
@@ -384,14 +384,14 @@ test('buildScoreGameNudge picks celebrate vs reset across ec, target, sc/gc/fc t
   };
 
   const assertReset = (nudge, uni = 'vit', page = 'vit_gpa') => {
-    assert.equal(nudge.label, 'Quick 60s reset: Reaction Tap ↗');
-    assert.equal(nudge.actionName, 'result_nudge_reaction_tap');
-    assert.equal(nudge.gameId, 'reaction-tap');
+    assert.equal(nudge.label, 'Quick 60s rush: Cube Runner 3D ↗');
+    assert.equal(nudge.actionName, 'result_nudge_cube_runner_3d');
+    assert.equal(nudge.gameId, 'cube-runner-3d');
     assert.equal(nudge.variant, 'reset');
     assert.equal(nudge.external, true);
     assert.equal(
       nudge.href,
-      `https://games.rajchandra.me/games/reaction-tap/?utm_source=cgpa-calculator&utm_medium=result_nudge&utm_campaign=gaming_hub&utm_content=reset_reaction_tap&ref_uni=${uni}&ref_page=${page}`
+      `https://games.rajchandra.me/games/cube-runner-3d/?utm_source=cgpa-calculator&utm_medium=result_nudge&utm_campaign=gaming_hub&utm_content=reset_cube_runner_3d&ref_uni=${uni}&ref_page=${page}`
     );
   };
 

@@ -94,7 +94,7 @@ test('PWA manifests are valid JSON, reference existing icons, and use non-UTM pw
   }
 });
 
-test('serviceWorker.js uses cgpa-calculator-v35, precaches 27 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=29, app.js?v=30, promos.js?v=3, and color-tile-funnel.js?v=2, and uses SWR + normalized network-first', () => {
+test('serviceWorker.js uses cgpa-calculator-v36, precaches 27 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=29, app.js?v=30, promos.js?v=3, and color-tile-funnel.js?v=2, and uses SWR + normalized network-first', () => {
   assert.equal(repoFileExists('src/css/vendor/pico.min.css'), true, 'Missing src/css/vendor/pico.min.css on disk');
   assert.equal(repoFileExists('src/js/ads-manager.js'), true, 'Missing src/js/ads-manager.js on disk');
   assert.equal(repoFileExists('src/js/promos.js'), true, 'Missing src/js/promos.js on disk');
@@ -103,7 +103,7 @@ test('serviceWorker.js uses cgpa-calculator-v35, precaches 27 existing assets in
   assert.equal(repoFileExists('src/images/icons/icon-96x96.png'), true, 'Missing src/images/icons/icon-96x96.png on disk');
 
   const swSource = readRepoFile('serviceWorker.js');
-  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v35'/);
+  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v36'/);
   assert.match(swSource, /caches\.delete/);
   assert.match(swSource, /event\.request\.method !== 'GET'/);
   assert.match(swSource, /requestUrl\.pathname\.startsWith\('\/src\/'\)/);

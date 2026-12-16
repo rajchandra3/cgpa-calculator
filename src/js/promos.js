@@ -79,6 +79,22 @@ export const PERSONAL_PROMOS = Object.freeze([
     ctaUrl: 'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=gaming_hub',
   }),
   Object.freeze({
+    id: 'personal-gaming-cube-runner',
+    enabled: true,
+    priority: 100,
+    when: Object.freeze({
+      tabs: Object.freeze(['*']),
+      universities: Object.freeze(['*']),
+      result: Object.freeze({ gte: 0 }),
+    }),
+    badge: 'Addictive 3D',
+    disclosure: 'By Raj Chandra',
+    title: 'Dodge hurdles at speed in Cube Runner 3D',
+    body: 'Switch lanes, hop sandstone hurdles, and chase amber prisms in your browser.',
+    ctaLabel: 'Play Cube Runner 3D ↗',
+    ctaUrl: 'https://games.rajchandra.me/games/cube-runner-3d/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=gaming_hub',
+  }),
+  Object.freeze({
     id: 'personal-gaming-cricket',
     enabled: true,
     priority: 100,

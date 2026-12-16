@@ -4,6 +4,14 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 1120px)';
 
 export const FEATURED_FUNNEL_GAMES = Object.freeze([
   Object.freeze({
+    id: 'cube-runner-3d',
+    title: 'Cube Runner 3D',
+    meta: '3D · Horizon Sprint',
+    path: '/games/cube-runner-3d/',
+    badge: 'Hot 3D',
+    accent: '#0D9488',
+  }),
+  Object.freeze({
     id: 'world-cricket-league',
     title: 'World Cricket League',
     meta: '3D · 2-Over Blitz',
@@ -26,14 +34,6 @@ export const FEATURED_FUNNEL_GAMES = Object.freeze([
     path: '/games/snake-zen/',
     badge: 'Chill',
     accent: '#16A34A',
-  }),
-  Object.freeze({
-    id: '2048',
-    title: '2048 Chill',
-    meta: 'Puzzle · Classic',
-    path: '/games/2048/',
-    badge: 'Zen',
-    accent: '#D97706',
   }),
 ]);
 
@@ -155,16 +155,16 @@ export function buildScoreGameNudge({
   }
 
   return {
-    label: 'Quick 60s reset: Reaction Tap ↗',
+    label: 'Quick 60s rush: Cube Runner 3D ↗',
     href: buildGamingHubUrl({
-      path: '/games/reaction-tap/',
+      path: '/games/cube-runner-3d/',
       medium: 'result_nudge',
-      content: 'reset_reaction_tap',
+      content: 'reset_cube_runner_3d',
       university,
       contentGroup,
     }),
-    actionName: 'result_nudge_reaction_tap',
-    gameId: 'reaction-tap',
+    actionName: 'result_nudge_cube_runner_3d',
+    gameId: 'cube-runner-3d',
     variant: 'reset',
     external: true,
   };

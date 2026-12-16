@@ -72,7 +72,7 @@ test('TAB_ALIASES and PERSONAL_PROMOS expose frozen rule definitions and default
   assert.deepEqual(TAB_ALIASES['all-sem'], ['fc']);
   assert.deepEqual(TAB_ALIASES['expected-marks'], ['ec']);
 
-  assert.equal(PERSONAL_PROMOS.length, 7);
+  assert.equal(PERSONAL_PROMOS.length, 8);
   const day20 = PERSONAL_PROMOS.find((p) => p.id === 'personal-day20');
   assert.equal(day20.enabled, true);
   assert.equal(day20.priority, 100);
@@ -302,7 +302,7 @@ test('matchesPromoRule validates enabled flag, URL safety, tabs, universities, r
   assert.equal(matchesPromoRule({ id: 'no-when', ctaUrl: 'https://example.com' }, { tab: 'sc' }), false);
 });
 
-test('matchPromos & pickNextPromo rotate priority-100 promos (3 Gaming Hub + 1 Day20 = 75% Gaming Hub share) and fall back to priority-80 LinkedIn/Twitter', () => {
+test('matchPromos & pickNextPromo rotate priority-100 promos (4 Gaming Hub + 1 Day20 = 80% Gaming Hub share) and fall back to priority-80 LinkedIn/Twitter', () => {
   assert.equal(PERSONAL_PROMOS_ENABLED, true);
   assert.equal(ANNOUNCEMENT_BANNER.enabled, false);
   assert.equal(ANNOUNCEMENT_BANNER.adFallbackEnabled, true);
@@ -332,6 +332,7 @@ test('matchPromos & pickNextPromo rotate priority-100 promos (3 Gaming Hub + 1 D
       [
         'personal-day20',
         'personal-color-tile',
+        'personal-gaming-cube-runner',
         'personal-gaming-cricket',
         'personal-gaming-reaction',
         'personal-linkedin',
@@ -341,18 +342,19 @@ test('matchPromos & pickNextPromo rotate priority-100 promos (3 Gaming Hub + 1 D
     assert.equal(matchPromo(ctx)?.id, 'personal-day20');
   }
 
-  // Top-tier priority-100 pool has 4 entries (3 Gaming Hub + 1 Day20 = 75% Gaming Hub share)
-  const topTierPicks = [0, 0.25, 0.5, 0.75].map(
+  // Top-tier priority-100 pool has 5 entries (4 Gaming Hub + 1 Day20 = 80% Gaming Hub share)
+  const topTierPicks = [0, 0.2, 0.4, 0.6, 0.8].map(
     (roll) => pickNextPromo({ tab: 'sc', university: 'vit', result: 8.8 }, { random: () => roll })?.id
   );
   assert.deepEqual(topTierPicks, [
     'personal-day20',
     'personal-color-tile',
+    'personal-gaming-cube-runner',
     'personal-gaming-cricket',
     'personal-gaming-reaction',
   ]);
   const gamingHubShare = topTierPicks.filter((id) => id !== 'personal-day20').length / topTierPicks.length;
-  assert.equal(gamingHubShare, 0.75);
+  assert.equal(gamingHubShare, 0.8);
 
   // Disabled affiliate template can still be enabled for targeted rules
   const withAffiliateEnabled = PERSONAL_PROMOS.map((p) =>
@@ -367,6 +369,7 @@ test('matchPromos & pickNextPromo rotate priority-100 promos (3 Gaming Hub + 1 D
   const priority100Ids = [
     'personal-day20',
     'personal-color-tile',
+    'personal-gaming-cube-runner',
     'personal-gaming-cricket',
     'personal-gaming-reaction',
   ];
@@ -378,6 +381,7 @@ test('matchPromos & pickNextPromo rotate priority-100 promos (3 Gaming Hub + 1 D
     ).map((p) => p.id),
     [
       'personal-color-tile',
+      'personal-gaming-cube-runner',
       'personal-gaming-cricket',
       'personal-gaming-reaction',
       'personal-linkedin',
