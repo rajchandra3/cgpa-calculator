@@ -154,7 +154,7 @@
             "name": "How do I convert KTU CGPA to percentage?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "A common approximation displayed alongside your score is CGPA × 10, while KTU's official conversion formula for certain regulations is (CGPA × 10) - 3.75 or as notified by APJ Abdul Kalam Technological University for your admission scheme."
+              "text": "A common approximation is CGPA × 10, while KTU's official conversion formula for certain regulations is (CGPA × 10) - 3.75 or as notified by APJ Abdul Kalam Technological University for your admission scheme. Because it depends on your scheme, this calculator does not show a percentage."
             }
           },
           {
@@ -189,8 +189,8 @@
   </script>
 
   <link rel="stylesheet" href="/src/css/vendor/pico.min.css">
-  <link rel="stylesheet" href="/src/css/app.css?v=29">
-  <link rel="modulepreload" href="/src/js/app.js?v=31">
+  <link rel="stylesheet" href="/src/css/app.css?v=30">
+  <link rel="modulepreload" href="/src/js/app.js?v=32">
   <link rel="modulepreload" href="/src/js/math.js">
   <link rel="modulepreload" href="/src/js/universities.js">
   <link rel="modulepreload" href="/src/js/promos.js?v=4">
@@ -235,10 +235,13 @@
 
     <div class="workspace-layout">
       <div class="workspace-center">
-        <div class="mode-tabs" role="tablist" aria-label="Calculator modes">
-          <button type="button" id="tab-sc" role="tab" class="mode-tab is-active" data-tab="sc" aria-selected="true" tabindex="0">Semester GPA</button>
-          <button type="button" id="tab-gc" role="tab" class="mode-tab" data-tab="gc" aria-selected="false" tabindex="-1">Quick CGPA</button>
-          <button type="button" id="tab-fc" role="tab" class="mode-tab" data-tab="fc" aria-selected="false" tabindex="-1">All-Sem CGPA</button>
+        <div class="mode-tabs">
+          <div class="mode-tablist" role="tablist" aria-label="Calculator modes">
+            <button type="button" id="tab-sc" role="tab" class="mode-tab is-active" data-tab="sc" aria-selected="true" tabindex="0">Semester GPA</button>
+            <button type="button" id="tab-gc" role="tab" class="mode-tab" data-tab="gc" aria-selected="false" tabindex="-1">Quick CGPA</button>
+            <button type="button" id="tab-fc" role="tab" class="mode-tab" data-tab="fc" aria-selected="false" tabindex="-1">All-Sem CGPA</button>
+          </div>
+          <a id="tab-target" class="mode-tab" data-tab="target" href="/target-cgpa/?uni=ktu">Target CGPA</a>
         </div>
 
         <article class="calculator-shell" aria-label="Calculators">
@@ -265,6 +268,7 @@
       <section id="gc" class="calculator-panel" role="tabpanel" aria-labelledby="tab-gc" hidden>
         <h2 id="gc-heading">Quick CGPA Calculator</h2>
         <p class="panel-desc">Update your cumulative KTU CGPA by combining your prior completed credits with this semester's SGPA.</p>
+        <p id="quick-prefill-note" class="prefill-note" hidden></p>
         <form id="quick-cgpa-form" class="field-grid" aria-labelledby="gc-heading" novalidate>
           <div class="field">
             <label for="tc">Completed credits (prior semesters)</label>
@@ -347,7 +351,7 @@
             </details>
             <details class="faq-item">
               <summary>How do I convert KTU CGPA to percentage?</summary>
-              <p>A common approximation displayed alongside your score is CGPA × 10, while KTU's official conversion formula for certain regulations is (CGPA × 10) - 3.75 or as notified by APJ Abdul Kalam Technological University for your admission scheme.</p>
+              <p>A common approximation is CGPA × 10, while KTU's official conversion formula for certain regulations is (CGPA × 10) - 3.75 or as notified by APJ Abdul Kalam Technological University for your admission scheme. Because it depends on your scheme, this calculator does not show a percentage.</p>
             </details>
             <details class="faq-item">
               <summary>Why choose this KTU CGPA calculator?</summary>
@@ -432,6 +436,6 @@
   </footer>
 
   <script src="/src/js/analytics.js?v=29" defer fetchpriority="low"></script>
-  <script type="module" src="/src/js/app.js?v=31" fetchpriority="high"></script>
+  <script type="module" src="/src/js/app.js?v=32" fetchpriority="high"></script>
 </body>
 </html>

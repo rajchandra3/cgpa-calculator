@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 import {
+  resolveCalculatorHref,
   resolveTabId,
   resolveGiscusTheme,
   getScoreBand,
@@ -94,7 +95,7 @@ test('PWA manifests are valid JSON, reference existing icons, and use non-UTM pw
   }
 });
 
-test('serviceWorker.js uses cgpa-calculator-v37, precaches 27 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=29, app.js?v=31, promos.js?v=4, and color-tile-funnel.js?v=3, and uses SWR + normalized network-first', () => {
+test('serviceWorker.js uses cgpa-calculator-v38, precaches 27 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=29, app.js?v=32, promos.js?v=4, and color-tile-funnel.js?v=3, and uses SWR + normalized network-first', () => {
   assert.equal(repoFileExists('src/css/vendor/pico.min.css'), true, 'Missing src/css/vendor/pico.min.css on disk');
   assert.equal(repoFileExists('src/js/ads-manager.js'), true, 'Missing src/js/ads-manager.js on disk');
   assert.equal(repoFileExists('src/js/promos.js'), true, 'Missing src/js/promos.js on disk');
@@ -103,7 +104,7 @@ test('serviceWorker.js uses cgpa-calculator-v37, precaches 27 existing assets in
   assert.equal(repoFileExists('src/images/icons/icon-96x96.png'), true, 'Missing src/images/icons/icon-96x96.png on disk');
 
   const swSource = readRepoFile('serviceWorker.js');
-  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v37'/);
+  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v38'/);
   assert.match(swSource, /caches\.delete/);
   assert.match(swSource, /event\.request\.method !== 'GET'/);
   assert.match(swSource, /requestUrl\.pathname\.startsWith\('\/src\/'\)/);
@@ -117,8 +118,8 @@ test('serviceWorker.js uses cgpa-calculator-v37, precaches 27 existing assets in
   const urls = Array.from(arrayMatch[1].matchAll(/'([^']+)'/g), (m) => m[1]);
   assert.equal(urls.length, 27);
   assert.equal(urls.includes('/src/css/vendor/pico.min.css'), true);
-  assert.equal(urls.includes('/src/css/app.css?v=29'), true);
-  assert.equal(urls.includes('/src/js/app.js?v=31'), true);
+  assert.equal(urls.includes('/src/css/app.css?v=30'), true);
+  assert.equal(urls.includes('/src/js/app.js?v=32'), true);
   assert.equal(urls.includes('/src/js/analytics.js?v=29'), true);
   assert.equal(urls.includes('/src/js/ads-manager.js?v=28'), true);
   assert.equal(urls.includes('/src/js/ad-slot-collapse.js'), true);
@@ -989,6 +990,41 @@ test('resolveTabId handles legacy ?tab=qcc/ascc/emc and university-specific tabs
   assert.equal(resolveTabId('gc', []), null);
 });
 
+test('resolveCalculatorHref keeps each student on their own university and never offers VIT-only tools elsewhere', () => {
+  assert.equal(resolveCalculatorHref('vit', 'sc'), '/');
+  assert.equal(resolveCalculatorHref('vit', 'gc'), '/quick-cgpa/');
+  assert.equal(resolveCalculatorHref('vit', 'ec'), '/expected-marks/');
+  assert.equal(resolveCalculatorHref('ktu', 'sc'), '/college/ktu.html');
+  assert.equal(resolveCalculatorHref('anna', 'gc'), '/college/anna-university.html?tab=gc');
+  assert.equal(resolveCalculatorHref('srm', 'fc'), '/college/srm.html?tab=fc');
+  assert.equal(resolveCalculatorHref('ktu', 'ec'), null);
+  assert.equal(resolveCalculatorHref('ktu', 'target'), '/target-cgpa/?uni=ktu');
+  assert.equal(resolveCalculatorHref('vit', 'target'), '/target-cgpa/');
+  assert.equal(resolveCalculatorHref('vit', 'unknown'), null);
+  for (const uni of ['anna', 'ktu', 'srm']) {
+    assert.equal(repoFileExists(resolveCalculatorHref(uni, 'sc').slice(1)), true);
+  }
+});
+
+test('college pages offer Target CGPA for their own university, outside the tablist', () => {
+  for (const [file, uni] of [['anna-university', 'anna'], ['ktu', 'ktu'], ['srm', 'srm']]) {
+    const html = readRepoFile(`college/${file}.html`);
+    assert.ok(html.includes(`data-tab="target" href="${resolveCalculatorHref(uni, 'target')}"`), file);
+    const tablist = html.match(/<div class="mode-tablist" role="tablist"[\s\S]*?<\/div>/)[0];
+    assert.equal((tablist.match(/role="tab"/g) || []).length, 3);
+    assert.doesNotMatch(tablist, /<a /);
+  }
+});
+
+test('reverse FAT keeps analytics, ad unlock, promo and score nudge parity with a normal result', () => {
+  const source = readRepoFile('src/js/app.js');
+  const body = source.slice(source.indexOf('function evaluateExpectedMarks'), source.indexOf('if (ecForm)'));
+  assert.match(body, /calc_mode: 'required_fat', goal, required_fat: res\.requiredFat/);
+  for (const hook of ['withScoreGameNudge(ecActions', 'schedulePersonalPromo(', 'recordCalculation(']) {
+    assert.equal(body.split(hook).length, 2, `${hook} must run once, for both modes`);
+  }
+});
+
 test('resolveGiscusTheme maps light, dark, and system theme modes', () => {
   assert.equal(resolveGiscusTheme('light'), 'light');
   assert.equal(resolveGiscusTheme('dark'), 'dark');
@@ -1150,12 +1186,12 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     assert.doesNotMatch(html, /Google\+Sans:wght@[^"']*700/);
     assert.match(html, /Space\+Grotesk/);
     assert.match(html, /\/src\/css\/vendor\/pico\.min\.css/);
-    assert.match(html, /\/src\/css\/app\.css\?v=29/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=31">/);
+    assert.match(html, /\/src\/css\/app\.css\?v=30/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=32">/);
     assert.match(html, /<link rel="modulepreload" href="\/src\/js\/promos\.js\?v=4">/);
     assert.match(html, /<link rel="modulepreload" href="\/src\/js\/color-tile-funnel\.js\?v=3">/);
     assert.match(html, /<script src="\/src\/js\/analytics\.js\?v=29" defer fetchpriority="low"><\/script>/);
-    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=31" fetchpriority="high"><\/script>/);
+    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=32" fetchpriority="high"><\/script>/);
     assert.ok((html.match(/app_version:\s*'v37'/g) || []).length >= 2, `${page.file} must set inline app_version: 'v35'`);
     assert.match(html, /ga-disable-G-65WDQ61WWG/);
     assert.match(html, /navigator\.webdriver === true/);
@@ -1349,9 +1385,9 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(sitemapHtml, /navigator\.webdriver === true/);
   assert.match(sitemapHtml, /agent_bypass/);
   assert.match(sitemapHtml, /rc_analytics_optout=1/);
-  assert.match(sitemapHtml, /\/src\/css\/app\.css\?v=29/);
+  assert.match(sitemapHtml, /\/src\/css\/app\.css\?v=30/);
   assert.match(sitemapHtml, /\/src\/js\/analytics\.js\?v=29/);
-  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=31/);
+  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=32/);
   assert.match(
     sitemapHtml,
     /id="header-games-link"[^>]*class="btn btn-subtle btn-games-nav"[^>]*href="https:\/\/games\.rajchandra\.me\/\?utm_source=cgpa-calculator&amp;utm_medium=header&amp;utm_campaign=gaming_hub&amp;ref_uni=all"[^>]*target="_blank" rel="noopener"/

@@ -775,6 +775,11 @@ html select.theme-select {
   --pico-box-shadow: var(--tab-active-shadow);
 }
 
+/* College pages: the tablist sits beside the Target CGPA link in one row */
+.mode-tablist {
+  display: contents;
+}
+
 /* Primary Elevated Calculator Surface (Tier 1) */
 .calculator-shell {
   margin: 0;
@@ -1096,6 +1101,22 @@ button.btn.btn-remove:active:not(:disabled, [aria-disabled="true"]) {
 .result-panel.is-warning .result-label,
 .result-panel.is-warning .result-meta {
   color: var(--error);
+}
+
+.reset-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  flex: 1 0 100%;
+  margin: 0;
+  max-inline-size: none;
+  font-size: var(--text-ui);
+  color: var(--text-muted);
+}
+
+.reset-note[hidden] {
+  display: none;
 }
 
 .result-next-actions {

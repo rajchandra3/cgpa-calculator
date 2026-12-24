@@ -163,8 +163,8 @@
   </script>
 
   <link rel="stylesheet" href="/src/css/vendor/pico.min.css">
-  <link rel="stylesheet" href="/src/css/app.css?v=29">
-  <link rel="modulepreload" href="/src/js/app.js?v=31">
+  <link rel="stylesheet" href="/src/css/app.css?v=30">
+  <link rel="modulepreload" href="/src/js/app.js?v=32">
   <link rel="modulepreload" href="/src/js/math.js">
   <link rel="modulepreload" href="/src/js/universities.js">
   <link rel="modulepreload" href="/src/js/promos.js?v=4">
@@ -224,7 +224,7 @@
         <article class="calculator-shell" aria-label="Expected Course Marks Calculator">
           <section id="ec" class="calculator-panel is-active" aria-labelledby="ec-heading">
             <h2 id="ec-heading">Expected Course Marks</h2>
-            <p class="panel-desc">Theory = min((CAT 1 + CAT 2) &times; 0.5 + Internals/DA + Additional Learning, 60) + FAT &times; 0.4. Leave Lab and J-Component empty when a course does not include them.</p>
+            <p class="panel-desc">Theory = min((CAT 1 + CAT 2) &times; 0.5 + Internals/DA + Additional Learning, 60) + FAT &times; 0.4. Leave Lab and J-Component empty when a course does not include them. Not written FAT yet? Leave it blank and enter the total you want to see the FAT marks you need.</p>
             <form id="expected-marks-form" class="field-grid" aria-labelledby="ec-heading" novalidate>
               <div class="field">
                 <label for="cat1">CAT 1 marks</label>
@@ -264,9 +264,15 @@
               </div>
               <div class="field">
                 <label for="fat">Expected FAT marks</label>
-                <span id="fat-hint" class="field-hint">Required · 0 to 100</span>
-                <input type="number" id="fat" name="fat" inputmode="decimal" step="any" min="0" max="100" required aria-describedby="fat-hint" aria-invalid="false" data-error="fat-error" placeholder="e.g. 85">
-                <p id="fat-error" class="field-error">Enter expected FAT marks between 0 and 100.</p>
+                <span id="fat-hint" class="field-hint">0 to 100 (leave blank to find out)</span>
+                <input type="number" id="fat" name="fat" inputmode="decimal" step="any" min="0" max="100" aria-describedby="fat-hint" aria-invalid="false" data-error="fat-error" placeholder="e.g. 85">
+                <p id="fat-error" class="field-error">Enter FAT marks between 0 and 100, or the total you want.</p>
+              </div>
+              <div class="field">
+                <label for="goal-total">Total you want (optional)</label>
+                <span id="goal-total-hint" class="field-hint">Optional · 0 to 100 (shows the FAT marks you need)</span>
+                <input type="number" id="goal-total" name="goalTotal" inputmode="decimal" step="any" min="0" max="100" aria-describedby="goal-total-hint" aria-invalid="false" data-error="goal-total-error" placeholder="e.g. 80">
+                <p id="goal-total-error" class="field-error">Enter a total between 0 and 100.</p>
               </div>
               <div class="form-actions full-span">
                 <button type="reset" id="reset-ec-btn" class="btn btn-subtle">Reset</button>
@@ -386,6 +392,6 @@
   </footer>
 
   <script src="/src/js/analytics.js?v=29" defer fetchpriority="low"></script>
-  <script type="module" src="/src/js/app.js?v=31" fetchpriority="high"></script>
+  <script type="module" src="/src/js/app.js?v=32" fetchpriority="high"></script>
 </body>
 </html>

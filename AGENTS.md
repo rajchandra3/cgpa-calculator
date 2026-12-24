@@ -11,7 +11,7 @@ Read this file and `CONTRIBUTING.md` before modifying any code.
 - **No bundler, no transpiler, no npm runtime dependencies**: Everything ships directly as static HTML, CSS, and native browser ES modules. Do **not** introduce `package.json` dependencies, TypeScript, Tailwind, or build tools unless explicitly requested by the maintainer.
 - **Key source paths**:
   - `src/js/universities.js` — frozen university grade scales & credit weights (`vit`, `anna`, `ktu`, `srm`)
-  - `src/js/math.js` — pure calculation & validation functions (`calculateGpa`, `calculateQuickCgpa`, `calculateExpectedMarks`, `calculateAllSemCgpa`, `calculateTargetCgpa`)
+  - `src/js/math.js` — pure calculation & validation functions (`calculateGpa`, `calculateQuickCgpa`, `calculateExpectedMarks`, `calculateRequiredFat`, `calculateAllSemCgpa`, `calculateTargetCgpa`)
   - `src/js/app.js` — accessible DOM controller, live calculation, query carry-forward prefill, Giscus comments, PWA install/share
   - `src/js/promos.js` — declarative student promo rules (`isSafeHttpUrl` enforced)
   - `src/js/ads-manager.js` — sole module permitted to touch AdSense (`adsbygoogle`) in the 2.0 UI

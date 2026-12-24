@@ -4,6 +4,7 @@ import {
   calculateExpectedMarks,
   calculateGpa,
   calculateQuickCgpa,
+  calculateRequiredFat,
   calculateTargetCgpa,
 } from './math.js';
 import {
@@ -28,6 +29,19 @@ const SESSION_MILESTONES_KEY = 'cgpa_session_milestones';
 const SESSION_APP_LAUNCHED_KEY = 'cgpa_app_launched';
 const SESSION_SHORTCUT_TRACKED_KEY = 'cgpa_shortcut_tracked';
 const VALID_UNIVERSITIES = Object.freeze(['vit', 'anna', 'ktu', 'srm']);
+const COLLEGE_PAGE_PATHS = Object.freeze({
+  anna: '/college/anna-university.html',
+  ktu: '/college/ktu.html',
+  srm: '/college/srm.html',
+});
+const VIT_TOOL_PATHS = Object.freeze({
+  sc: '/',
+  gc: '/quick-cgpa/',
+  ec: '/expected-marks/',
+  fc: '/all-semester-cgpa/',
+});
+const COLLEGE_DISCUSSION_TERMS = Object.freeze({ anna: '6', ktu: '7', srm: '8' });
+const DRAFT_KEY_PREFIX = 'cgpa_draft_';
 const LEGACY_THEME_KEYS = ['ui_theme', 'theme'];
 const LEGACY_TAB_MAP = Object.freeze({
   qcc: 'gc',
@@ -50,6 +64,22 @@ export function resolveTabId(rawTab, availableIds) {
   if (mapped && list.includes(mapped)) return mapped;
   if (list.includes('sc')) return 'sc';
   return list[0] || null;
+}
+
+/**
+ * Path to a calculator on the student's own university pages, or null when that
+ * university has no such tool (Expected Marks is VIT only).
+ */
+export function resolveCalculatorHref(universityId, tab) {
+  if (tab === 'target') {
+    return universityId === 'vit' ? '/target-cgpa/' : `/target-cgpa/?uni=${universityId}`;
+  }
+  const collegePath = Object.hasOwn(COLLEGE_PAGE_PATHS, universityId)
+    ? COLLEGE_PAGE_PATHS[universityId]
+    : '';
+  if (!collegePath) return VIT_TOOL_PATHS[tab] || null;
+  if (tab === 'sc') return collegePath;
+  return tab === 'gc' || tab === 'fc' ? `${collegePath}?tab=${tab}` : null;
 }
 
 export function resolveGiscusTheme(mode) {
@@ -241,6 +271,47 @@ function createEl(tag, attrs = {}, text = null) {
   return node;
 }
 
+/**
+ * /target-cgpa/ is one static VIT page shared by every university via ?uni=.
+ * Point its header, tool links and discussion at the student's own university.
+ */
+function applyTargetPageUniversity(config) {
+  const displayName = config.id === 'srm' ? 'SRM' : config.name;
+  const homeHref = resolveCalculatorHref(config.id, 'sc');
+  document.title = document.title.replace('CGPA Calculator', `${displayName} CGPA Calculator`);
+
+  const brand = document.querySelector('header.site-header a.brand');
+  const brandTitle = brand?.querySelector('.brand-title');
+  brand?.setAttribute('href', homeHref);
+  if (brandTitle) brandTitle.textContent = `${displayName} CGPA Calculator`;
+  document.getElementById('legacy-ui-link')?.remove();
+  document.querySelector('link[rel="manifest"]')?.setAttribute('href', `/manifest/${config.id}.json`);
+
+  document.querySelector('nav.mode-tabs')?.setAttribute('aria-label', `${displayName} calculator tools`);
+  document.querySelectorAll('nav.mode-tabs a.mode-tab[data-tab]').forEach((link) => {
+    const href = resolveCalculatorHref(config.id, link.dataset.tab);
+    if (href) link.setAttribute('href', href);
+    else link.remove();
+  });
+
+  const replaceVit = (node) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3) child.nodeValue = child.nodeValue.replace(/\bVIT( FFCS)?\b/g, displayName);
+      else replaceVit(child);
+    }
+  };
+  const rail = document.querySelector('.workspace-right');
+  if (!rail) return;
+  const term = COLLEGE_DISCUSSION_TERMS[config.id];
+  rail.setAttribute('aria-label', `Contribute & ${displayName} discussions`);
+  rail.querySelectorAll('a[href*="/discussions/"]').forEach((link) => {
+    link.setAttribute('href', link.getAttribute('href').replace(/\/discussions\/\d+$/, `/discussions/${term}`));
+    link.textContent = link.textContent.replace(/#\d+/, `#${term}`);
+  });
+  rail.querySelector('#giscus-container')?.setAttribute('data-term', term);
+  replaceVit(rail);
+}
+
 function initApp() {
   if (typeof window !== 'undefined' && window.__cgpaRedirecting === true) return;
   const pageBootAt = Date.now();
@@ -259,6 +330,9 @@ function initApp() {
   const config = isSitemapPage
     ? { id: 'all', name: 'CGPA Calculator' }
     : getUniversityConfig(resolvedUniversity);
+  if (isTargetPage && config.id !== 'vit') {
+    applyTargetPageUniversity(config);
+  }
 
   const bootCtx = window.__cgpaAnalyticsCtx || {};
   let currentDisplayMode =
@@ -861,8 +935,16 @@ function initApp() {
     colorTileFunnel?.notifyCalculationCompleted?.();
   }
 
+  // True while a saved draft is being put back: show the result, but do not count it
+  // as a new calculation or let it trigger promos and ads.
+  let isRestoringDraft = false;
+
   function recordCalculation(tab, eventName, payload, score, { isSubmit = false, signature = '' } = {}) {
     cancelPendingLiveCalc(tab);
+    if (isRestoringDraft) {
+      lastTrackedCalcSig.set(tab, signature);
+      return;
+    }
     if (isSubmit) {
       lastTrackedCalcSig.set(tab, signature);
       emitCalculationEvents(tab, eventName, payload, score, 'submit');
@@ -977,7 +1059,7 @@ function initApp() {
   }
 
   function schedulePersonalPromo(ctx, { immediate = false, forceShuffle = immediate } = {}) {
-    if (!promoSlot) return;
+    if (!promoSlot || isRestoringDraft) return;
     if (promoDebounceTimer !== null) {
       window.clearTimeout(promoDebounceTimer);
       promoDebounceTimer = null;
@@ -1237,15 +1319,164 @@ function initApp() {
     });
   }
 
-  function wireResetButton(btnId, form, onAfterReset) {
+  /** Wires Reset and returns the function that offers an undo, which row removal shares. */
+  function wireResetButton(btnId, form, onAfterReset, draft) {
     const btn = document.getElementById(btnId);
-    if (!btn || !form) return;
+    if (!btn || !form) return () => {};
     if (btn.type !== 'reset') {
       btn.addEventListener('click', () => form.reset());
     }
-    form.addEventListener('reset', () => {
-      setTimeout(onAfterReset);
+
+    const note = createEl('p', { class: 'reset-note', hidden: '' });
+    const noteText = createEl('span');
+    const undoBtn = createEl('button', { type: 'button', class: 'btn btn-subtle' });
+    note.append(noteText, undoBtn);
+    form.querySelector('.form-actions')?.append(note);
+    let undoValues = null;
+    let undoneText = '';
+
+    function hideNote() {
+      undoValues = null;
+      note.hidden = true;
+    }
+
+    function offerUndo(values, { message, action, done }) {
+      if (!hasDraftValues(values)) return;
+      undoValues = values;
+      undoneText = done;
+      noteText.textContent = message;
+      undoBtn.textContent = action;
+      note.hidden = false;
+      announcer.textContent = `${message} ${action} is available.`;
+    }
+
+    undoBtn.addEventListener('click', () => {
+      const values = undoValues;
+      hideNote();
+      draft.restore(values);
+      draft.save();
+      announcer.textContent = undoneText;
+      form.querySelector('input, select')?.focus();
     });
+    form.addEventListener('input', hideNote);
+    form.addEventListener('change', hideNote);
+    form.addEventListener('reset', () => {
+      const values = draft.read();
+      setTimeout(() => {
+        onAfterReset();
+        draft.save();
+        offerUndo(values, { message: 'Form cleared.', action: 'Undo reset', done: 'Reset undone.' });
+      });
+    });
+    return offerUndo;
+  }
+
+  // Unfinished work survives a refresh or a trip to another tool, for this browser tab only.
+  function hasDraftValues(values) {
+    return Array.isArray(values) && values.some((row) => row.some((value) => value !== ''));
+  }
+
+  /**
+   * Values are stored as rows of strings. Dynamic-row forms have one entry per row;
+   * fixed forms have a single entry holding every input.
+   */
+  function createDraft(tab, form, { getRows, setRowCount, evaluate }) {
+    const key = `${DRAFT_KEY_PREFIX}${config.id}_${tab}`;
+    const controlsOf = (row) => Array.from(row.querySelectorAll('input, select'));
+
+    // Selects are stored by label: VIT grades F and N share the value "0".
+    function readControl(control) {
+      if (control.value === '' || !control.options) return control.value;
+      return control.selectedOptions[0].textContent;
+    }
+
+    function writeControl(control, value) {
+      if (!control.options) {
+        control.value = value;
+        return;
+      }
+      const index = Array.from(control.options).findIndex((option) => option.textContent === value);
+      control.selectedIndex = Math.max(index, 0);
+    }
+
+    function read() {
+      return getRows().map((row) => controlsOf(row).map(readControl));
+    }
+
+    function save() {
+      const values = read();
+      safeSessionSet(key, hasDraftValues(values) ? JSON.stringify(values) : '');
+    }
+
+    function restore(values) {
+      if (!hasDraftValues(values)) return;
+      setRowCount?.(values.length);
+      getRows().forEach((row, rowIndex) => {
+        controlsOf(row).forEach((control, controlIndex) => {
+          writeControl(control, values[rowIndex]?.[controlIndex] ?? '');
+        });
+      });
+      isRestoringDraft = true;
+      evaluate({ isSubmit: false });
+      isRestoringDraft = false;
+      // Restored values never match :user-invalid, so flag out-of-range ones here.
+      getRows()
+        .flatMap(controlsOf)
+        .filter((control) => control.value !== '' && !control.validity.valid)
+        .forEach((control) => setControlError(control));
+    }
+
+    /** Returns true when a reload or back/forward restored a draft, so link prefills must not overwrite it. */
+    function load() {
+      try {
+        const values = JSON.parse(safeSessionGet(key) || 'null');
+        if (!hasDraftValues(values)) return false;
+        restore(values);
+        const navigation = performance.getEntriesByType('navigation')[0]?.type;
+        return navigation === 'reload' || navigation === 'back_forward';
+      } catch {
+        return false;
+      }
+    }
+
+    form.addEventListener('input', save);
+    form.addEventListener('change', save);
+    return { read, save, restore, load };
+  }
+
+  /**
+   * While the student is still filling a row, keep showing the result for the finished rows.
+   * Submitting stays strict: an unfinished row is then reported as an error.
+   */
+  function calculateRows(calculate, rows, { isSubmit, submitted }) {
+    const strict = calculate(rows);
+    if (strict.ok || isSubmit || submitted || !strict.invalidRows?.length) {
+      return { res: strict, unfinished: [] };
+    }
+    // Exactly one blank, and the filled value is acceptable once that blank is completed.
+    const isUnfinished = (row) => {
+      const blanks = Object.keys(row).filter((field) => row[field] === '');
+      return blanks.length === 1 && !calculate([{ ...row, [blanks[0]]: 1 }]).invalidRows?.length;
+    };
+    if (!strict.invalidRows.every((index) => isUnfinished(rows[index]))) {
+      return { res: strict, unfinished: [] };
+    }
+    const live = calculate(rows.filter((row) => !isUnfinished(row)));
+    return live.ok
+      ? { res: live, unfinished: strict.invalidRows.map((index) => index + 1) }
+      : { res: strict, unfinished: [] };
+  }
+
+  // KTU's percentage formula depends on the student's scheme, so none is shown there.
+  function percentageNote(percentage) {
+    return config.id === 'ktu' ? '' : ` · ~${percentage}%`;
+  }
+
+  function unfinishedNote(unfinished) {
+    if (unfinished.length === 0) return '';
+    return unfinished.length === 1
+      ? ` · row ${unfinished[0]} not counted yet`
+      : ` · rows ${unfinished.join(', ')} not counted yet`;
   }
 
   function renumberRows({ container, addBtn, minRows, maxRows, labelPrefix, idPrefix, fieldSpecs }) {
@@ -1401,9 +1632,14 @@ function initApp() {
 
   function evaluateGpa({ isSubmit = false } = {}) {
     const entries = readGpaRows();
-    const res = calculateGpa(entries.map(({ grade, credits }) => ({ grade, credits })));
+    const { res, unfinished } = calculateRows(
+      calculateGpa,
+      entries.map(({ grade, credits }) => ({ grade, credits })),
+      { isSubmit, submitted: gpaForm?.dataset.submitted === 'true' }
+    );
 
     if (res.ok) {
+      if (gpaForm) delete gpaForm.dataset.submitted;
       entries.forEach(({ gradeSelect, creditsSelect }) => {
         clearErrorState(gradeSelect);
         clearErrorState(creditsSelect);
@@ -1415,7 +1651,7 @@ function initApp() {
         gpaValueEl,
         gpaMetaEl,
         res.formatted,
-        `${res.courseCount} ${courseWord} · ${res.totalCredits} credits · ~${res.percentage}%`,
+        `${res.courseCount} ${courseWord} · ${res.totalCredits} credits${percentageNote(res.percentage)}${unfinishedNote(unfinished)}`,
         { scroll: isSubmit }
       );
       const gpaActions =
@@ -1428,14 +1664,19 @@ function initApp() {
               },
               {
                 label: 'Can I hit my target CGPA? →',
-                href: `/target-cgpa/?cgpa=${encodeURIComponent(res.formatted)}&credits=${encodeURIComponent(res.totalCredits)}&uni=vit`,
+                href: `/target-cgpa/?cgpa=${encodeURIComponent(res.formatted)}&credits=${encodeURIComponent(res.totalCredits)}&uni=vit&from=semester`,
                 actionName: 'plan_target_cgpa',
               },
             ]
           : [
               {
+                label: `Check updated CGPA with ${res.formatted} →`,
+                href: `${resolveCalculatorHref(config.id, 'gc')}&gpa=${encodeURIComponent(res.formatted)}&c=${encodeURIComponent(res.totalCredits)}`,
+                actionName: 'carry_to_quick_cgpa',
+              },
+              {
                 label: 'Can I hit my target CGPA? →',
-                href: `/target-cgpa/?cgpa=${encodeURIComponent(res.formatted)}&credits=${encodeURIComponent(res.totalCredits)}&uni=${encodeURIComponent(config.id)}`,
+                href: `/target-cgpa/?cgpa=${encodeURIComponent(res.formatted)}&credits=${encodeURIComponent(res.totalCredits)}&uni=${encodeURIComponent(config.id)}&from=semester`,
                 actionName: 'plan_target_cgpa',
               },
             ];
@@ -1517,13 +1758,20 @@ function initApp() {
     return res;
   }
 
-  if (gpaRowsContainer && gpaForm) {
-    const initialFragment = document.createDocumentFragment();
-    for (let i = 0; i < GPA_INITIAL_ROWS; i += 1) {
-      initialFragment.appendChild(createCourseRow(i));
-    }
-    gpaRowsContainer.replaceChildren(initialFragment);
+  function setGpaRowCount(count) {
+    const total = Math.min(Math.max(count, GPA_MIN_ROWS), GPA_MAX_ROWS);
+    gpaRowsContainer.replaceChildren(...Array.from({ length: total }, (_, i) => createCourseRow(i)));
     renumberGpaRows();
+  }
+
+  if (gpaRowsContainer && gpaForm) {
+    setGpaRowCount(GPA_INITIAL_ROWS);
+    const gpaDraft = createDraft('sc', gpaForm, {
+      getRows: () => Array.from(gpaRowsContainer.querySelectorAll('.row-item')),
+      setRowCount: setGpaRowCount,
+      evaluate: evaluateGpa,
+    });
+    gpaDraft.load();
 
     gpaRowsContainer.addEventListener('change', (e) => {
       markCalculatorInputStarted('sc');
@@ -1551,6 +1799,8 @@ function initApp() {
       if (rows.length <= GPA_MIN_ROWS) return;
       const targetRow = removeBtn.closest('.row-item');
       const idx = rows.indexOf(targetRow);
+      const before = gpaDraft.read();
+      const hadValues = hasDraftValues([before[idx]]);
       targetRow.remove();
       renumberGpaRows();
       const updatedRows = gpaRowsContainer.querySelectorAll('.row-item');
@@ -1563,6 +1813,14 @@ function initApp() {
         ?.querySelector('select[data-field="grade"]')
         ?.focus();
       evaluateGpa({ isSubmit: false });
+      gpaDraft.save();
+      if (hadValues) {
+        offerGpaUndo(before, {
+          message: `Course ${idx + 1} removed.`,
+          action: 'Undo remove',
+          done: `Course ${idx + 1} is back.`,
+        });
+      }
     });
 
     if (addCourseBtn) {
@@ -1578,6 +1836,7 @@ function initApp() {
           university: config.id,
         });
         newRow.querySelector('select[data-field="grade"]')?.focus();
+        gpaDraft.save();
       });
     }
 
@@ -1587,14 +1846,14 @@ function initApp() {
       evaluateGpa({ isSubmit: true });
     });
 
-    wireResetButton('reset-gpa-btn', gpaForm, () => {
+    const offerGpaUndo = wireResetButton('reset-gpa-btn', gpaForm, () => {
       setBanner(gpaErrorBanner, '');
       hideResult(gpaResultBox, gpaValueEl, gpaMetaEl, gpaNextActionsEl);
       clearPersonalPromo();
       clearCalcTracking('sc');
       resetCalculatorInputTracking('sc');
       trackEvent('calculator_reset', { calculator: 'sc', university: config.id });
-    });
+    }, gpaDraft);
   }
 
   // 5. Quick CGPA Calculator (#quick-cgpa-form)
@@ -1649,7 +1908,7 @@ function initApp() {
         quickValueEl,
         quickMetaEl,
         res.formatted,
-        `${res.totalCredits} total credits · ~${res.percentage}%`,
+        `${res.totalCredits} total credits${percentageNote(res.percentage)}`,
         { scroll: isSubmit }
       );
       const quickActions = [
@@ -1662,7 +1921,7 @@ function initApp() {
       if (config.id === 'vit') {
         quickActions.push({
           label: 'Calculate Semester GPA →',
-          href: '/',
+          href: resolveCalculatorHref(config.id, 'sc'),
           actionName: 'go_to_semester_gpa',
         });
       }
@@ -1722,6 +1981,11 @@ function initApp() {
   }
 
   if (quickForm) {
+    const quickDraft = createDraft('gc', quickForm, {
+      getRows: () => [quickForm],
+      evaluate: evaluateQuickCgpa,
+    });
+    const keepQuickDraft = quickDraft.load();
     const handleQuickChange = () => {
       markCalculatorInputStarted('gc');
       if (tcInput && cInput && tcInput.validity.valid && cInput.validity.valid) {
@@ -1750,16 +2014,23 @@ function initApp() {
       clearCalcTracking('gc');
       resetCalculatorInputTracking('gc');
       trackEvent('calculator_reset', { calculator: 'gc', university: config.id });
-    });
+    }, quickDraft);
 
     try {
-      const qParams = new URLSearchParams(window.location.search);
+      const qParams = new URLSearchParams(keepQuickDraft ? '' : window.location.search);
       const qGpa = Number(qParams.get('gpa'));
       const qCredits = Number(qParams.get('c'));
       const hasGpa = qParams.has('gpa') && Number.isFinite(qGpa) && qGpa >= 0 && qGpa <= 10;
       const hasCred = qParams.has('c') && Number.isFinite(qCredits) && qCredits >= 0 && qCredits <= 39;
-      if (hasGpa && gpaInput && !gpaInput.value) gpaInput.value = String(qGpa);
-      if (hasCred && cInput && !cInput.value) cInput.value = String(qCredits);
+      if (hasGpa || hasCred) {
+        // Replace the pair together so one semester's GPA never meets another's credits.
+        if (gpaInput) gpaInput.value = hasGpa ? String(qGpa) : '';
+        if (cInput) cInput.value = hasCred ? String(qCredits) : '';
+        isRestoringDraft = true;
+        evaluateQuickCgpa({ isSubmit: false });
+        isRestoringDraft = false;
+        quickDraft.save();
+      }
       if ((hasGpa || hasCred) && quickPrefillNote) {
         const parts = [];
         if (hasGpa) parts.push(`${qGpa.toFixed(2)} GPA`);
@@ -1789,12 +2060,34 @@ function initApp() {
     lab: document.getElementById('lab'),
     jComp: document.getElementById('j-comp'),
     fat: document.getElementById('fat'),
+    goal: document.getElementById('goal-total'),
   };
   const ecErrorBanner = document.getElementById('ec-form-error');
   const ecResultBox = document.getElementById('marks-result');
   const ecValueEl = document.getElementById('marks');
   const ecMetaEl = document.getElementById('marks-meta');
   const ecNextActionsEl = document.getElementById('marks-next-actions');
+
+  const ecLabelEl = ecResultBox?.querySelector('.result-label');
+  const ecDefaultLabel = ecLabelEl?.textContent || '';
+
+  function describeRequiredFat(res, goal) {
+    if (res.status === 'impossible') {
+      return {
+        label: 'Highest total you can still reach',
+        value: res.maxTotalFormatted,
+        text: `${goal} is out of reach: it needs more than 100 in FAT`,
+      };
+    }
+    return {
+      label: 'FAT marks you need',
+      value: String(res.requiredFat),
+      text:
+        res.status === 'already_achieved'
+          ? `Your other marks already reach ${goal}. Any minimum FAT mark your college sets still applies`
+          : `Out of 100, to reach a total of ${goal}`,
+    };
+  }
 
   function evaluateExpectedMarks({ isSubmit = false } = {}) {
     const inputs = Object.values(ecFieldMap).filter(Boolean);
@@ -1810,15 +2103,11 @@ function initApp() {
       return { ok: false };
     }
 
-    const res = calculateExpectedMarks({
-      cat1: readNumberInput(ecFieldMap.cat1),
-      cat2: readNumberInput(ecFieldMap.cat2),
-      da: readNumberInput(ecFieldMap.da),
-      al: readNumberInput(ecFieldMap.al),
-      lab: readNumberInput(ecFieldMap.lab),
-      jComp: readNumberInput(ecFieldMap.jComp),
-      fat: readNumberInput(ecFieldMap.fat),
-    });
+    const marks = Object.fromEntries(
+      Object.entries(ecFieldMap).map(([key, el]) => [key, readNumberInput(el)])
+    );
+    const findFat = marks.fat === '' && marks.goal !== '';
+    const res = findFat ? calculateRequiredFat(marks) : calculateExpectedMarks(marks);
 
     if (res.ok) {
       inputs.forEach((el) => {
@@ -1826,13 +2115,19 @@ function initApp() {
         syncAria(el, false);
       });
       setBanner(ecErrorBanner, '');
+      const goal = Number(marks.goal);
+      const score = findFat ? goal : res.marks;
+      const view = findFat
+        ? describeRequiredFat(res, goal)
+        : { label: ecDefaultLabel, value: res.formatted, text: '' };
+      if (ecLabelEl) ecLabelEl.textContent = view.label;
       showResult(
         ecResultBox,
         ecValueEl,
         ecMetaEl,
-        res.formatted,
-        `Internals: ${res.internals}/60 · ${res.modeLabel}`,
-        { scroll: isSubmit }
+        view.value,
+        `${view.text ? `${view.text} · ` : ''}Internals: ${res.internals}/60 · ${res.modeLabel}`,
+        { scroll: isSubmit, warning: res.status === 'impossible' }
       );
       const ecActions = [
         {
@@ -1846,19 +2141,26 @@ function initApp() {
           actionName: 'plan_target_cgpa',
         },
       ];
-      renderNextActions(ecNextActionsEl, withScoreGameNudge(ecActions, 'ec', res.marks), 'ec');
-      schedulePersonalPromo({ ok: true, tab: 'ec', result: res.marks }, { immediate: isSubmit });
+      renderNextActions(ecNextActionsEl, withScoreGameNudge(ecActions, 'ec', score), 'ec');
+      schedulePersonalPromo({ ok: true, tab: 'ec', result: score }, { immediate: isSubmit });
       recordCalculation(
         'ec',
         'computed_emc',
         {
           university: config.id,
-          marks: res.marks,
+          ...(findFat
+            ? { calc_mode: 'required_fat', goal, required_fat: res.requiredFat }
+            : { marks: res.marks }),
           internals: res.internals,
           mode: res.modeLabel,
         },
-        res.marks,
-        { isSubmit, signature: `${res.marks}:${res.internals}:${res.modeLabel}` }
+        score,
+        {
+          isSubmit,
+          signature: findFat
+            ? `required_fat:${goal}:${res.requiredFat}:${res.internals}:${res.modeLabel}`
+            : `${res.marks}:${res.internals}:${res.modeLabel}`,
+        }
       );
       return res;
     }
@@ -1890,12 +2192,19 @@ function initApp() {
       }
     }
 
+    // Every marks field shows its own message, so the banner would only repeat it.
+    if (firstInvalid) setBanner(ecErrorBanner, '');
     if (firstInvalid) firstInvalid.focus();
     else revealElement(ecErrorBanner);
     return res;
   }
 
   if (ecForm) {
+    const ecDraft = createDraft('ec', ecForm, {
+      getRows: () => [ecForm],
+      evaluate: evaluateExpectedMarks,
+    });
+    ecDraft.load();
     const handleEcChange = () => {
       markCalculatorInputStarted('ec');
       evaluateExpectedMarks({ isSubmit: false });
@@ -1916,7 +2225,7 @@ function initApp() {
       clearCalcTracking('ec');
       resetCalculatorInputTracking('ec');
       trackEvent('calculator_reset', { calculator: 'ec', university: config.id });
-    });
+    }, ecDraft);
   }
 
   // 7. All-Semester CGPA Calculator (#all-sem-form)
@@ -1993,15 +2302,15 @@ function initApp() {
       inputmode: 'decimal',
       step: 'any',
       min: '0',
-      max: '32',
-      placeholder: 'Credits (0–32)',
+      max: '39',
+      placeholder: 'Credits (0–39)',
       'data-error': `sem-credits-error-${num}`,
       'aria-invalid': 'false',
     });
     const creditsError = createEl(
       'p',
       { id: `sem-credits-error-${num}`, class: 'field-error', 'data-field-error': 'credits' },
-      'Enter credits between 0 and 32.'
+      'Enter credits between 0 and 39.'
     );
     creditsField.append(creditsLabel, creditsEl, creditsError);
 
@@ -2032,9 +2341,14 @@ function initApp() {
 
   function evaluateAllSem({ isSubmit = false } = {}) {
     const entries = readSemRows();
-    const res = calculateAllSemCgpa(entries.map(({ gpa, credits }) => ({ gpa, credits })));
+    const { res, unfinished } = calculateRows(
+      calculateAllSemCgpa,
+      entries.map(({ gpa, credits }) => ({ gpa, credits })),
+      { isSubmit, submitted: allSemForm?.dataset.submitted === 'true' }
+    );
 
     if (res.ok) {
+      if (allSemForm) delete allSemForm.dataset.submitted;
       entries.forEach(({ gpaEl, creditsEl }) => {
         if (gpaEl?.validity.valid) clearErrorState(gpaEl);
         if (creditsEl?.validity.valid) clearErrorState(creditsEl);
@@ -2046,7 +2360,7 @@ function initApp() {
         allSemValueEl,
         allSemMetaEl,
         res.formatted,
-        `${res.semesterCount} ${semWord} · ${res.totalCredits} credits · ~${res.percentage}%`,
+        `${res.semesterCount} ${semWord} · ${res.totalCredits} credits${percentageNote(res.percentage)}${unfinishedNote(unfinished)}`,
         { scroll: isSubmit }
       );
       const allSemActions = [
@@ -2059,7 +2373,7 @@ function initApp() {
       if (config.id === 'vit') {
         allSemActions.push({
           label: 'Calculate Semester GPA →',
-          href: '/',
+          href: resolveCalculatorHref(config.id, 'sc'),
           actionName: 'go_to_semester_gpa',
         });
       }
@@ -2135,7 +2449,7 @@ function initApp() {
         const creditsBad =
           (credits === '' && gpa !== '') ||
           credits === '__BAD_INPUT__' ||
-          (credits !== '' && (!Number.isFinite(creditsNum) || creditsNum < 0 || creditsNum > 32));
+          (credits !== '' && (!Number.isFinite(creditsNum) || creditsNum < 0 || creditsNum > 39));
 
         if (gpaBad && gpaEl) {
           setControlError(gpaEl, { showVisual: true, announce: false });
@@ -2160,13 +2474,20 @@ function initApp() {
     return res;
   }
 
-  if (semRowsContainer && allSemForm) {
-    const initialFragment = document.createDocumentFragment();
-    for (let i = 0; i < SEM_INITIAL_ROWS; i += 1) {
-      initialFragment.appendChild(createSemesterRow(i));
-    }
-    semRowsContainer.replaceChildren(initialFragment);
+  function setSemRowCount(count) {
+    const total = Math.min(Math.max(count, SEM_MIN_ROWS), SEM_MAX_ROWS);
+    semRowsContainer.replaceChildren(...Array.from({ length: total }, (_, i) => createSemesterRow(i)));
     renumberSemRows();
+  }
+
+  if (semRowsContainer && allSemForm) {
+    setSemRowCount(SEM_INITIAL_ROWS);
+    const semDraft = createDraft('fc', allSemForm, {
+      getRows: () => Array.from(semRowsContainer.querySelectorAll('.row-item')),
+      setRowCount: setSemRowCount,
+      evaluate: evaluateAllSem,
+    });
+    semDraft.load();
 
     const handleSemChange = (e) => {
       markCalculatorInputStarted('fc');
@@ -2196,6 +2517,8 @@ function initApp() {
       if (rows.length <= SEM_MIN_ROWS) return;
       const targetRow = removeBtn.closest('.row-item');
       const idx = rows.indexOf(targetRow);
+      const before = semDraft.read();
+      const hadValues = hasDraftValues([before[idx]]);
       targetRow.remove();
       renumberSemRows();
       const updatedRows = semRowsContainer.querySelectorAll('.row-item');
@@ -2208,6 +2531,14 @@ function initApp() {
         ?.querySelector('input[data-field="gpa"]')
         ?.focus();
       evaluateAllSem({ isSubmit: false });
+      semDraft.save();
+      if (hadValues) {
+        offerSemUndo(before, {
+          message: `Semester ${idx + 1} removed.`,
+          action: 'Undo remove',
+          done: `Semester ${idx + 1} is back.`,
+        });
+      }
     });
 
     if (addSemBtn) {
@@ -2223,6 +2554,7 @@ function initApp() {
           university: config.id,
         });
         newRow.querySelector('input[data-field="gpa"]')?.focus();
+        semDraft.save();
       });
     }
 
@@ -2232,14 +2564,14 @@ function initApp() {
       evaluateAllSem({ isSubmit: true });
     });
 
-    wireResetButton('reset-fc-btn', allSemForm, () => {
+    const offerSemUndo = wireResetButton('reset-fc-btn', allSemForm, () => {
       setBanner(allSemErrorBanner, '');
       hideResult(allSemResultBox, allSemValueEl, allSemMetaEl, allSemNextActionsEl);
       clearPersonalPromo();
       clearCalcTracking('fc');
       resetCalculatorInputTracking('fc');
       trackEvent('calculator_reset', { calculator: 'fc', university: config.id });
-    });
+    }, semDraft);
   }
 
   // 7b. Target CGPA Planner (#target-cgpa-form)
@@ -2306,12 +2638,12 @@ function initApp() {
       const targetActions = [
         {
           label: simLabel,
-          href: '/',
+          href: resolveCalculatorHref(config.id, 'sc'),
           actionName: 'simulate_semester_gpa',
         },
         {
           label: 'Check Quick CGPA →',
-          href: '/quick-cgpa/',
+          href: resolveCalculatorHref(config.id, 'gc'),
           actionName: 'go_to_quick_cgpa',
         },
       ];
@@ -2372,6 +2704,11 @@ function initApp() {
   }
 
   if (targetForm) {
+    const targetDraft = createDraft('target', targetForm, {
+      getRows: () => [targetForm],
+      evaluate: evaluateTargetCgpa,
+    });
+    const keepTargetDraft = targetDraft.load();
     const handleTargetChange = () => {
       markCalculatorInputStarted('target');
       evaluateTargetCgpa({ isSubmit: false });
@@ -2392,23 +2729,32 @@ function initApp() {
       clearCalcTracking('target');
       resetCalculatorInputTracking('target');
       trackEvent('calculator_reset', { calculator: 'target', university: config.id });
-    });
+    }, targetDraft);
 
     try {
-      const tParams = new URLSearchParams(window.location.search);
+      const tParams = new URLSearchParams(keepTargetDraft ? '' : window.location.search);
       const tCgpa = Number(tParams.get('cgpa'));
       const tCred = Number(tParams.get('credits'));
       const hasCgpa = tParams.has('cgpa') && Number.isFinite(tCgpa) && tCgpa >= 0 && tCgpa <= 10;
       const hasCred = tParams.has('credits') && Number.isFinite(tCred) && tCred >= 0 && tCred <= 300;
-      if (hasCgpa && targetFieldMap.currentCgpa) targetFieldMap.currentCgpa.value = String(tCgpa);
-      if (hasCred && targetFieldMap.completedCredits) targetFieldMap.completedCredits.value = String(tCred);
+      if (hasCgpa || hasCred) {
+        const { currentCgpa, completedCredits } = targetFieldMap;
+        if (currentCgpa) currentCgpa.value = hasCgpa ? String(tCgpa) : '';
+        if (completedCredits) completedCredits.value = hasCred ? String(tCred) : '';
+        isRestoringDraft = true;
+        evaluateTargetCgpa({ isSubmit: false });
+        isRestoringDraft = false;
+        targetDraft.save();
+      }
       if ((hasCgpa || hasCred) && targetPrefillNote) {
         const parts = [];
-        if (hasCgpa) parts.push(`${tCgpa.toFixed(2)} CGPA`);
+        if (hasCgpa) parts.push(`${tCgpa.toFixed(2)} ${tParams.get('from') === 'semester' ? 'GPA' : 'CGPA'}`);
         if (hasCred) parts.push(`${tCred} completed credits`);
         setBanner(
           targetPrefillNote,
-          `Carried forward (${parts.join(' · ')}) — set your target CGPA and remaining credits.`
+          tParams.get('from') === 'semester'
+            ? `Carried forward from one semester (${parts.join(' · ')}) — if you have earlier semesters, enter your overall CGPA and total credits instead.`
+            : `Carried forward (${parts.join(' · ')}) — set your target CGPA and remaining credits.`
         );
         trackEvent('prefill_applied', {
           calculator: 'target',
