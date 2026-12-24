@@ -94,7 +94,7 @@ test('PWA manifests are valid JSON, reference existing icons, and use non-UTM pw
   }
 });
 
-test('serviceWorker.js uses cgpa-calculator-v36, precaches 27 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=29, app.js?v=30, promos.js?v=3, and color-tile-funnel.js?v=2, and uses SWR + normalized network-first', () => {
+test('serviceWorker.js uses cgpa-calculator-v37, precaches 27 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=29, app.js?v=31, promos.js?v=4, and color-tile-funnel.js?v=3, and uses SWR + normalized network-first', () => {
   assert.equal(repoFileExists('src/css/vendor/pico.min.css'), true, 'Missing src/css/vendor/pico.min.css on disk');
   assert.equal(repoFileExists('src/js/ads-manager.js'), true, 'Missing src/js/ads-manager.js on disk');
   assert.equal(repoFileExists('src/js/promos.js'), true, 'Missing src/js/promos.js on disk');
@@ -103,7 +103,7 @@ test('serviceWorker.js uses cgpa-calculator-v36, precaches 27 existing assets in
   assert.equal(repoFileExists('src/images/icons/icon-96x96.png'), true, 'Missing src/images/icons/icon-96x96.png on disk');
 
   const swSource = readRepoFile('serviceWorker.js');
-  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v36'/);
+  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v37'/);
   assert.match(swSource, /caches\.delete/);
   assert.match(swSource, /event\.request\.method !== 'GET'/);
   assert.match(swSource, /requestUrl\.pathname\.startsWith\('\/src\/'\)/);
@@ -117,8 +117,8 @@ test('serviceWorker.js uses cgpa-calculator-v36, precaches 27 existing assets in
   const urls = Array.from(arrayMatch[1].matchAll(/'([^']+)'/g), (m) => m[1]);
   assert.equal(urls.length, 27);
   assert.equal(urls.includes('/src/css/vendor/pico.min.css'), true);
-  assert.equal(urls.includes('/src/css/app.css?v=28'), true);
-  assert.equal(urls.includes('/src/js/app.js?v=30'), true);
+  assert.equal(urls.includes('/src/css/app.css?v=29'), true);
+  assert.equal(urls.includes('/src/js/app.js?v=31'), true);
   assert.equal(urls.includes('/src/js/analytics.js?v=29'), true);
   assert.equal(urls.includes('/src/js/ads-manager.js?v=28'), true);
   assert.equal(urls.includes('/src/js/ad-slot-collapse.js'), true);
@@ -127,8 +127,8 @@ test('serviceWorker.js uses cgpa-calculator-v36, precaches 27 existing assets in
   assert.equal(urls.includes('/all-semester-cgpa/'), true);
   assert.equal(urls.includes('/target-cgpa/'), true);
   assert.equal(urls.includes('/percentage-converter/'), false);
-  assert.equal(urls.includes('/src/js/promos.js?v=3'), true);
-  assert.equal(urls.includes('/src/js/color-tile-funnel.js?v=2'), true);
+  assert.equal(urls.includes('/src/js/promos.js?v=4'), true);
+  assert.equal(urls.includes('/src/js/color-tile-funnel.js?v=3'), true);
   assert.equal(urls.includes('/src/images/icons/icon-96x96.png'), true);
 
   for (const urlPath of urls) {
@@ -392,8 +392,8 @@ test('obsolete JS files are deleted and active JS/HTML files meet security and h
   assert.match(appSource, /form_validation_error/);
   assert.match(appSource, /entry_source/);
   assert.match(appSource, /ga-disable-G-65WDQ61WWG/);
-  assert.match(appSource, /from '\.\/promos\.js\?v=3'/);
-  assert.match(appSource, /from '\.\/color-tile-funnel\.js\?v=2'/);
+  assert.match(appSource, /from '\.\/promos\.js\?v=4'/);
+  assert.match(appSource, /from '\.\/color-tile-funnel\.js\?v=3'/);
   assert.match(appSource, /buildGamingHubUrl/);
   assert.match(appSource, /buildScoreGameNudge/);
   assert.match(appSource, /withScoreGameNudge/);
@@ -1150,13 +1150,13 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     assert.doesNotMatch(html, /Google\+Sans:wght@[^"']*700/);
     assert.match(html, /Space\+Grotesk/);
     assert.match(html, /\/src\/css\/vendor\/pico\.min\.css/);
-    assert.match(html, /\/src\/css\/app\.css\?v=28/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=30">/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/promos\.js\?v=3">/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/color-tile-funnel\.js\?v=2">/);
+    assert.match(html, /\/src\/css\/app\.css\?v=29/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=31">/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/promos\.js\?v=4">/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/color-tile-funnel\.js\?v=3">/);
     assert.match(html, /<script src="\/src\/js\/analytics\.js\?v=29" defer fetchpriority="low"><\/script>/);
-    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=30" fetchpriority="high"><\/script>/);
-    assert.ok((html.match(/app_version:\s*'v35'/g) || []).length >= 2, `${page.file} must set inline app_version: 'v35'`);
+    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=31" fetchpriority="high"><\/script>/);
+    assert.ok((html.match(/app_version:\s*'v37'/g) || []).length >= 2, `${page.file} must set inline app_version: 'v35'`);
     assert.match(html, /ga-disable-G-65WDQ61WWG/);
     assert.match(html, /navigator\.webdriver === true/);
     assert.match(html, /agent_bypass/);
@@ -1345,13 +1345,13 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(sitemapHtml, /<body data-page="sitemap" data-university="all">/);
   assert.match(sitemapHtml, /ga-disable-G-65WDQ61WWG/);
   assert.match(sitemapHtml, /var cg = 'sitemap'/);
-  assert.ok((sitemapHtml.match(/app_version:\s*'v35'/g) || []).length >= 2, 'sitemap.html must set app_version: v35');
+  assert.ok((sitemapHtml.match(/app_version:\s*'v37'/g) || []).length >= 2, 'sitemap.html must set app_version: v37');
   assert.match(sitemapHtml, /navigator\.webdriver === true/);
   assert.match(sitemapHtml, /agent_bypass/);
   assert.match(sitemapHtml, /rc_analytics_optout=1/);
-  assert.match(sitemapHtml, /\/src\/css\/app\.css\?v=28/);
+  assert.match(sitemapHtml, /\/src\/css\/app\.css\?v=29/);
   assert.match(sitemapHtml, /\/src\/js\/analytics\.js\?v=29/);
-  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=30/);
+  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=31/);
   assert.match(
     sitemapHtml,
     /id="header-games-link"[^>]*class="btn btn-subtle btn-games-nav"[^>]*href="https:\/\/games\.rajchandra\.me\/\?utm_source=cgpa-calculator&amp;utm_medium=header&amp;utm_campaign=gaming_hub&amp;ref_uni=all"[^>]*target="_blank" rel="noopener"/
@@ -1373,7 +1373,7 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(legacyHtml, /ga-disable-G-65WDQ61WWG/);
   assert.match(legacyHtml, /var cg = 'vit_legacy'/);
   assert.match(legacyHtml, /app_surface:\s*'legacy'/);
-  assert.ok((legacyHtml.match(/app_version:\s*'v35'/g) || []).length >= 2, 'legacy/index.html must set app_version: v35');
+  assert.ok((legacyHtml.match(/app_version:\s*'v37'/g) || []).length >= 2, 'legacy/index.html must set app_version: v37');
   assert.match(legacyHtml, /navigator\.webdriver === true/);
   assert.match(legacyHtml, /agent_bypass/);
   assert.match(legacyHtml, /rc_analytics_optout=1/);
@@ -1557,8 +1557,8 @@ test('inline <head> GA4 bootstrap sets PWA surface params before gtag config, st
   assert.equal(dl[setIdx][1].is_pwa, true);
   assert.equal(dl[setIdx][1].launch_source, 'homescreen');
   assert.equal(dl[setIdx][1].app_surface, 'app');
-  assert.equal(dl[setIdx][1].app_version, 'v35');
-  assert.equal(pwaRun.win.__cgpaAnalyticsCtx.app_version, 'v35');
+  assert.equal(dl[setIdx][1].app_version, 'v37');
+  assert.equal(pwaRun.win.__cgpaAnalyticsCtx.app_version, 'v37');
 
   // 2. index.html suppresses gtag.js injection on webdriver, localhost, ?agent_bypass, and rc_analytics_optout=1 (even with ?ga_debug=1)
   const botRun = runInlineScript(indexGaScript, { webdriver: true });
@@ -1663,7 +1663,7 @@ test('src/css/app.css keeps .row-list single-column at all viewports and cleans 
   assert.match(css, /\.ad-slot-bar/);
   assert.doesNotMatch(css, /button\.ad-hide-btn|\.ad-control-card/);
   assert.match(css, /\.personal-promo-card/);
-  assert.match(css, /@media \(max-width: 640px\)[\s\S]*?\.header-inner\s*\{\s*flex-wrap:\s*wrap;/);
+  assert.match(css, /@media \(max-width: 640px\)[\s\S]*?\.header-inner\s*\{\s*flex-wrap:\s*nowrap;/);
   assert.match(css, /\.header-actions \.theme-toggle-mobile/);
   assert.match(css, /#legacy-ui-link \.btn-icon-svg\s*\{\s*display:\s*none;/);
   assert.match(css, /\.header-actions \.btn-responsive \.btn-label\s*\{\s*display:\s*none;/);
@@ -1681,17 +1681,21 @@ test('src/css/app.css keeps .row-list single-column at all viewports and cleans 
   assert.match(css, /--text-ui:/);
   assert.doesNotMatch(css, /ct-funnel/, 'Obsolete .ct-funnel-* rules must be removed from app.css');
   assert.match(css, /\.gh-shelf\s*\{/);
+  assert.match(css, /\.gh-shelf-top/);
+  assert.match(css, /\.gh-shelf-eyebrow/);
+  assert.match(css, /\.gh-game-chip-icon/);
   assert.match(css, /\.workspace-right > \.gh-shelf/);
   assert.match(css, /\.gh-shelf-grid/);
   assert.match(css, /a\.gh-game-chip/);
+  assert.match(css, /@container \(min-width: 500px\)/);
   assert.match(css, /@container \(max-width: 240px\)/);
   assert.match(css, /\.header-actions \.btn-games-nav/);
   assert.match(css, /\.btn-next-step--game/);
   assert.match(css, /@keyframes gh-shelf-pulse/);
   assert.match(css, /\.gh-shelf\.gh-shelf-highlight/);
-  assert.match(css, /@media \(max-width: 640px\)[\s\S]*?\.brand\s*\{[^}]*min-inline-size:\s*max-content;/);
+  assert.match(css, /@media \(max-width: 640px\)[\s\S]*?\.brand\s*\{[^}]*min-inline-size:\s*0;/);
   assert.match(css, /@media \(max-width: 640px\)[\s\S]*?\.brand-title\s*\{[^}]*white-space:\s*nowrap;/);
-  assert.match(css, /@media \(width < 400px\)[\s\S]*?\.header-actions \.btn-games-nav \.btn-label\s*\{\s*display:\s*none;/);
+  assert.match(css, /@media \(max-width: 640px\)[\s\S]*?\.header-actions \.btn-games-nav \.btn-label\s*\{\s*display:\s*none;/);
   assert.match(css, /@media \(width < 360px\)[\s\S]*?\.brand-title\s*\{\s*font-size:\s*0\.8125rem;/);
   assert.doesNotMatch(css, /\.brand-title\s*\{[^}]*white-space:\s*normal/);
   assert.doesNotMatch(css, /@layer\b/, 'CSS must remain unlayered');

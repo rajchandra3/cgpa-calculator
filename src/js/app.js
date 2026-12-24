@@ -13,12 +13,12 @@ import {
   renderPersonalPromo,
   resolveAnnouncementBanner,
   resolvePromoAffiliation,
-} from './promos.js?v=3';
+} from './promos.js?v=4';
 import {
   buildGamingHubUrl,
   buildScoreGameNudge,
   initColorTileFunnel,
-} from './color-tile-funnel.js?v=2';
+} from './color-tile-funnel.js?v=3';
 
 const THEME_STORAGE_KEY = 'color-scheme';
 const UI_VERSION_STORAGE_KEY = 'cgpa_ui_version';
@@ -746,7 +746,7 @@ function initApp() {
       });
       window.trackPromotionSelected?.({
         promotion_id: 'header_gaming_hub',
-        promotion_name: 'Gaming Hub Header Link',
+        promotion_name: 'Two Minute Break Header Link',
         creative_name: 'header_games',
         creative_slot: 'site_header',
         affiliation: 'raj_chandra',

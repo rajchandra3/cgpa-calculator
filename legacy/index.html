@@ -74,7 +74,7 @@
             var uni = 'vit';
             var cg = 'vit_legacy';
             var suppressed = isWebdriver || isAgentOptOut || (!isProd && !debug);
-            window.__cgpaAnalyticsCtx = { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v35', suppressed: suppressed };
+            window.__cgpaAnalyticsCtx = { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v37', suppressed: suppressed };
             if (suppressed) { window['ga-disable-G-65WDQ61WWG'] = true; return; }
             var s = document.createElement('script');
             s.async = true;
@@ -82,7 +82,7 @@
             s.src = 'https://www.googletagmanager.com/gtag/js?id=G-65WDQ61WWG';
             document.head.appendChild(s);
             gtag('js', new Date());
-            gtag('set', { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v35' });
+            gtag('set', { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v37' });
             gtag('set', 'user_properties', { university: uni, ui_version: 'legacy', display_mode: dm, launch_mode: dm, is_pwa: isPwa, app_surface: 'legacy' });
             var cfg = { content_group: cg };
             if (debug) { cfg.debug_mode = true; cfg.traffic_type = 'internal'; }
@@ -795,7 +795,7 @@
 
                 <section id="legacy-games-card" class="legacy-games-card" aria-labelledby="legacy-games-title">
                     <h2 id="legacy-games-title">Need a quick study break?</h2>
-                    <p>Play a 2-minute game on Gaming Hub (12 free browser games, 5 in 3D).</p>
+                    <p>Take a two-minute break on Two Minute Break (12 free browser games, 5 in 3D).</p>
                     <div class="legacy-games-chips">
                         <a class="btn btn-sm btn-outline-primary" data-legacy-game="world-cricket-league" href="https://games.rajchandra.me/games/world-cricket-league/?utm_source=cgpa-calculator&amp;utm_medium=legacy_card&amp;utm_campaign=gaming_hub&amp;utm_content=cricket&amp;ref_uni=vit&amp;ref_page=vit_legacy" target="_blank" rel="noopener">Cricket 3D ↗</a>
                         <a class="btn btn-sm btn-outline-primary" data-legacy-game="reaction-tap" href="https://games.rajchandra.me/games/reaction-tap/?utm_source=cgpa-calculator&amp;utm_medium=legacy_card&amp;utm_campaign=gaming_hub&amp;utm_content=reaction_tap&amp;ref_uni=vit&amp;ref_page=vit_legacy" target="_blank" rel="noopener">Reaction Tap ↗</a>
@@ -847,7 +847,7 @@
     <div class="col-lg-12 common-footer-container bg-dark">
         <footer class="p-4 text-center">
             &copy; 2017&ndash;<span id="thisYear"></span> <a href="https://rajchandra.me?utm_source=cgpa-calculator&amp;utm_medium=footer" target="_blank" rel="noopener">Raj Chandra</a>. All Rights Reserved.<br>
-            <a id="legacy-footer-games" href="https://games.rajchandra.me/?utm_source=cgpa-calculator&amp;utm_medium=legacy_footer&amp;utm_campaign=gaming_hub&amp;ref_uni=vit&amp;ref_page=vit_legacy" target="_blank" rel="noopener">Gaming Hub</a> &middot;
+            <a id="legacy-footer-games" href="https://games.rajchandra.me/?utm_source=cgpa-calculator&amp;utm_medium=legacy_footer&amp;utm_campaign=gaming_hub&amp;ref_uni=vit&amp;ref_page=vit_legacy" target="_blank" rel="noopener">Two Minute Break</a> &middot;
             <a href="https://www.linkedin.com/in/rajchandra3/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fa-brands fa-linkedin" aria-hidden="true" style="font-size: 23px; color: white;"></i></a> &nbsp;
             <a href="https://github.com/rajchandra3/cgpa-calculator" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="fa-brands fa-github" aria-hidden="true" style="font-size: 23px; color: white;"></i></a>
         </footer>

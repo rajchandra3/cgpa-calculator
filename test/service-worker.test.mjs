@@ -7,7 +7,7 @@ test('activation removes old calculator caches but preserves unrelated caches', 
   const handlers = {};
   const deleted = [];
   const caches = {
-    keys: async () => ['cgpa-calculator-v25', 'cgpa-calculator-v28', 'cgpa-calculator-v29', 'cgpa-calculator-v33', 'cgpa-calculator-v34', 'cgpa-calculator-v35', 'cgpa-calculator-v36', 'another-app-v1'],
+    keys: async () => ['cgpa-calculator-v25', 'cgpa-calculator-v28', 'cgpa-calculator-v29', 'cgpa-calculator-v33', 'cgpa-calculator-v34', 'cgpa-calculator-v35', 'cgpa-calculator-v36', 'cgpa-calculator-v37', 'another-app-v1'],
     delete: async (key) => { deleted.push(key); },
   };
   const self = {
@@ -19,5 +19,5 @@ test('activation removes old calculator caches but preserves unrelated caches', 
   let activation;
   handlers.activate({ waitUntil: (promise) => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['cgpa-calculator-v25', 'cgpa-calculator-v28', 'cgpa-calculator-v29', 'cgpa-calculator-v33', 'cgpa-calculator-v34', 'cgpa-calculator-v35']);
+  assert.deepEqual(deleted, ['cgpa-calculator-v25', 'cgpa-calculator-v28', 'cgpa-calculator-v29', 'cgpa-calculator-v33', 'cgpa-calculator-v34', 'cgpa-calculator-v35', 'cgpa-calculator-v36']);
 });

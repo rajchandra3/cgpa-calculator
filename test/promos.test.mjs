@@ -83,17 +83,22 @@ test('TAB_ALIASES and PERSONAL_PROMOS expose frozen rule definitions and default
   const colorTile = PERSONAL_PROMOS.find((p) => p.id === 'personal-color-tile');
   assert.equal(colorTile.enabled, true);
   assert.equal(colorTile.priority, 100);
-  assert.equal(colorTile.badge, 'Gaming Hub');
-  assert.equal(colorTile.title, 'Take a 2-minute break on Gaming Hub');
+  assert.equal(colorTile.badge, 'Two Minute Break');
+  assert.equal(colorTile.title, 'Take a two-minute break');
   assert.equal(
     colorTile.body,
-    '12 free browser games (5 in 3D) — World Cricket League, Snake Zen, 2048, Reaction Tap & Color Tile.'
+    '12 free browser games (5 in 3D) — Prism Rush, World Cricket 3D, Snake Zen, 2048 & Reaction Tap.'
   );
-  assert.equal(colorTile.ctaLabel, 'Open Gaming Hub ↗');
+  assert.equal(colorTile.ctaLabel, 'Open Two Minute Break ↗');
   assert.equal(
     colorTile.ctaUrl,
     'https://games.rajchandra.me/?utm_source=cgpa-calculator&utm_medium=wow-promo&utm_campaign=gaming_hub'
   );
+  const prismRush = PERSONAL_PROMOS.find((p) => p.id === 'personal-gaming-cube-runner');
+  assert.equal(prismRush.enabled, true);
+  assert.equal(prismRush.priority, 100);
+  assert.equal(prismRush.title, 'Dodge hurdles at speed in Prism Rush');
+  assert.equal(prismRush.ctaLabel, 'Play Prism Rush ↗');
   const cricket = PERSONAL_PROMOS.find((p) => p.id === 'personal-gaming-cricket');
   assert.equal(cricket.enabled, true);
   assert.equal(cricket.priority, 100);

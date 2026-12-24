@@ -5,19 +5,21 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 1120px)';
 export const FEATURED_FUNNEL_GAMES = Object.freeze([
   Object.freeze({
     id: 'cube-runner-3d',
-    title: 'Cube Runner 3D',
-    meta: '3D · Horizon Sprint',
+    title: 'Prism Rush',
+    meta: '3D · Endless Run',
     path: '/games/cube-runner-3d/',
     badge: 'Hot 3D',
-    accent: '#0D9488',
+    accent: '#00B8D9',
+    icon: '/src/images/games/cube-runner-3d.webp',
   }),
   Object.freeze({
     id: 'world-cricket-league',
-    title: 'World Cricket League',
+    title: 'World Cricket',
     meta: '3D · 2-Over Blitz',
     path: '/games/world-cricket-league/',
     badge: '3D',
     accent: '#15803D',
+    icon: '/src/images/games/world-cricket-league.webp',
   }),
   Object.freeze({
     id: 'reaction-tap',
@@ -25,7 +27,8 @@ export const FEATURED_FUNNEL_GAMES = Object.freeze([
     meta: 'Reflex · Beat 190ms',
     path: '/games/reaction-tap/',
     badge: 'Fast',
-    accent: '#E5484D',
+    accent: '#10B981',
+    icon: '/src/images/games/reaction-tap.webp',
   }),
   Object.freeze({
     id: 'snake-zen',
@@ -34,6 +37,7 @@ export const FEATURED_FUNNEL_GAMES = Object.freeze([
     path: '/games/snake-zen/',
     badge: 'Chill',
     accent: '#16A34A',
+    icon: '/src/images/games/snake-zen.webp',
   }),
 ]);
 
@@ -155,7 +159,7 @@ export function buildScoreGameNudge({
   }
 
   return {
-    label: 'Quick 60s rush: Cube Runner 3D ↗',
+    label: 'Quick 60s rush: Prism Rush ↗',
     href: buildGamingHubUrl({
       path: '/games/cube-runner-3d/',
       medium: 'result_nudge',
@@ -170,6 +174,8 @@ export function buildScoreGameNudge({
   };
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
 function createEl(doc, tag, attrs = {}, text = null) {
   const el = doc.createElement(tag);
   for (const [key, val] of Object.entries(attrs)) {
@@ -181,6 +187,58 @@ function createEl(doc, tag, attrs = {}, text = null) {
     el.textContent = text;
   }
   return el;
+}
+
+function createSvgEl(doc, tag, attrs) {
+  const el =
+    typeof doc.createElementNS === 'function'
+      ? doc.createElementNS(SVG_NS, tag)
+      : doc.createElement(tag);
+  for (const [key, val] of Object.entries(attrs)) {
+    el.setAttribute(key, val);
+  }
+  return el;
+}
+
+function createBrandGamepadMark(doc) {
+  const svg = createSvgEl(doc, 'svg', {
+    class: 'gh-shelf-brand-mark',
+    width: '20',
+    height: '20',
+    viewBox: '0 0 32 32',
+    fill: 'none',
+    'aria-hidden': 'true',
+  });
+  const body = createSvgEl(doc, 'rect', {
+    x: '3',
+    y: '7',
+    width: '26',
+    height: '18',
+    rx: '7',
+    fill: '#FFC943',
+    stroke: '#182B49',
+    'stroke-width': '2.2',
+  });
+  const dpadH = createSvgEl(doc, 'path', {
+    d: 'M9.5 16h5M12 13.5v5',
+    stroke: '#182B49',
+    'stroke-width': '2.2',
+    'stroke-linecap': 'round',
+  });
+  const btnA = createSvgEl(doc, 'circle', {
+    cx: '20.2',
+    cy: '14.5',
+    r: '1.45',
+    fill: '#182B49',
+  });
+  const btnB = createSvgEl(doc, 'circle', {
+    cx: '23',
+    cy: '17.3',
+    r: '1.45',
+    fill: '#182B49',
+  });
+  svg.append(body, dpadH, btnA, btnB);
+  return svg;
 }
 
 function safeSessionGet(win, key) {
@@ -262,21 +320,12 @@ export function initColorTileFunnel({
     'aria-labelledby': 'ct-funnel-title',
   });
 
-  const header = createEl(doc, 'div', { class: 'gh-shelf-header' });
-  const headingGroup = createEl(doc, 'div', { class: 'gh-shelf-heading' });
-  const titleEl = createEl(
-    doc,
-    'h2',
-    { id: 'ct-funnel-title', class: 'gh-shelf-title' },
-    'Gaming Hub'
-  );
-  const subtitleEl = createEl(
-    doc,
-    'p',
-    { class: 'gh-shelf-subtitle' },
-    '12 free browser games · 5 in 3D'
-  );
-  headingGroup.append(titleEl, subtitleEl);
+  const topBar = createEl(doc, 'div', { class: 'gh-shelf-top' });
+  const eyebrow = createEl(doc, 'span', { class: 'gh-shelf-eyebrow' });
+  const brandMark = createBrandGamepadMark(doc);
+  const brandName = createEl(doc, 'span', { class: 'gh-shelf-brand-name' }, 'Two Minute Break');
+  const monogram = createEl(doc, 'span', { class: 'gh-shelf-monogram' }, '2MB');
+  eyebrow.append(brandMark, brandName, monogram);
 
   const allLink = createEl(
     doc,
@@ -287,11 +336,27 @@ export function initColorTileFunnel({
       href: urls.hub,
       target: '_blank',
       rel: 'noopener',
+      'aria-label': 'Play all 12 games on Two Minute Break',
       'data-game-id': 'all',
     },
     'All 12 ↗'
   );
-  header.append(headingGroup, allLink);
+  topBar.append(eyebrow, allLink);
+
+  const header = createEl(doc, 'div', { class: 'gh-shelf-header' });
+  const titleEl = createEl(
+    doc,
+    'h2',
+    { id: 'ct-funnel-title', class: 'gh-shelf-title' },
+    'Take a two-minute break.'
+  );
+  const subtitleEl = createEl(
+    doc,
+    'p',
+    { class: 'gh-shelf-subtitle' },
+    '12 free browser games · 5 in 3D · No downloads'
+  );
+  header.append(titleEl, subtitleEl);
 
   const grid = createEl(doc, 'ul', {
     class: 'gh-shelf-grid',
@@ -318,13 +383,17 @@ export function initColorTileFunnel({
     });
     const card = createEl(doc, 'article', { class: 'gh-game-chip-card' });
     const top = createEl(doc, 'span', { class: 'gh-game-chip-top' });
-    const dot = createEl(doc, 'span', {
-      class: 'gh-game-chip-dot',
-      'aria-hidden': 'true',
-      style: `background-color: ${game.accent};`,
+    const icon = createEl(doc, 'img', {
+      class: 'gh-game-chip-icon',
+      src: game.icon,
+      alt: '',
+      width: '38',
+      height: '38',
+      loading: 'lazy',
+      decoding: 'async',
     });
     const badge = createEl(doc, 'span', { class: 'gh-game-chip-badge' }, game.badge);
-    top.append(dot, badge);
+    top.append(icon, badge);
 
     const cardTitle = createEl(doc, 'span', { class: 'gh-game-chip-title' }, game.title);
     const cardMeta = createEl(doc, 'span', { class: 'gh-game-chip-meta' }, game.meta);
@@ -335,7 +404,7 @@ export function initColorTileFunnel({
     return chip;
   });
 
-  root.append(header, grid);
+  root.append(topBar, header, grid);
 
   let mediaQueryList = null;
   try {
@@ -397,7 +466,7 @@ export function initColorTileFunnel({
     });
     emitSelectPromotion({
       promotion_id: 'funnel_gaming_hub_shelf',
-      promotion_name: 'Gaming Hub',
+      promotion_name: 'Two Minute Break',
       creative_name: gameId,
       creative_slot: 'game_shelf',
       affiliation: 'raj_chandra',

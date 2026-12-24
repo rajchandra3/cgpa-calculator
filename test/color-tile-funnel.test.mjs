@@ -197,6 +197,9 @@ function createFakeEnv({
     createElement(tag) {
       return createFakeElement(tag, registry);
     },
+    createElementNS(_ns, tag) {
+      return createFakeElement(tag, registry);
+    },
     getElementById(id) {
       return registry.get(id) || null;
     },
@@ -280,7 +283,8 @@ test('color-tile-funnel.js has zero unsafe DOM sinks, freezes 4 FEATURED_FUNNEL_
   );
   for (const game of FEATURED_FUNNEL_GAMES) {
     assert.equal(Object.isFrozen(game), true);
-    assert.ok(game.title && game.meta && game.path.startsWith('/games/') && game.badge && game.accent);
+    assert.ok(game.title && game.meta && game.path.startsWith('/games/') && game.badge && game.accent && game.icon);
+    assert.equal(fs.existsSync(path.join(ROOT, game.icon.replace(/^\//, ''))), true, `Missing game icon ${game.icon}`);
   }
 
   assert.equal(
@@ -384,7 +388,7 @@ test('buildScoreGameNudge picks celebrate vs reset across ec, target, sc/gc/fc t
   };
 
   const assertReset = (nudge, uni = 'vit', page = 'vit_gpa') => {
-    assert.equal(nudge.label, 'Quick 60s rush: Cube Runner 3D ↗');
+    assert.equal(nudge.label, 'Quick 60s rush: Prism Rush ↗');
     assert.equal(nudge.actionName, 'result_nudge_cube_runner_3d');
     assert.equal(nudge.gameId, 'cube-runner-3d');
     assert.equal(nudge.variant, 'reset');
@@ -468,16 +472,25 @@ test('initColorTileFunnel skips sitemap/missing doc, prevents duplicate mount, a
   assert.equal(root.className, 'gh-shelf');
   assert.equal(root.getAttribute('aria-labelledby'), 'ct-funnel-title');
 
-  const [header, grid] = root.children;
+  const [topBar, header, grid] = root.children;
+  assert.equal(topBar.className, 'gh-shelf-top');
+  assert.equal(topBar.children[0].className, 'gh-shelf-eyebrow');
+  assert.equal(topBar.children[0].children[0].tagName, 'SVG');
+  assert.equal(topBar.children[0].children[0].getAttribute('aria-hidden'), 'true');
+  assert.equal(topBar.children[0].children[1].textContent, 'Two Minute Break');
+  assert.equal(topBar.children[0].children[2].textContent, '2MB');
+  assert.equal(topBar.children[1], first.allLink);
+
   assert.equal(header.className, 'gh-shelf-header');
-  assert.equal(header.children[0].children[0].id, 'ct-funnel-title');
-  assert.equal(header.children[0].children[0].textContent, 'Gaming Hub');
-  assert.equal(header.children[0].children[1].textContent, '12 free browser games · 5 in 3D');
+  assert.equal(header.children[0].id, 'ct-funnel-title');
+  assert.equal(header.children[0].textContent, 'Take a two-minute break.');
+  assert.equal(header.children[1].textContent, '12 free browser games · 5 in 3D · No downloads');
 
   const allLink = first.allLink;
   assert.equal(allLink.id, 'ct-funnel-cta-all');
   assert.equal(allLink.getAttribute('target'), '_blank');
   assert.equal(allLink.getAttribute('rel'), 'noopener');
+  assert.equal(allLink.getAttribute('aria-label'), 'Play all 12 games on Two Minute Break');
   assert.doesNotMatch(allLink.getAttribute('rel'), /noreferrer/);
   assert.equal(allLink.getAttribute('data-game-id'), 'all');
   assert.equal(allLink.textContent, 'All 12 ↗');
@@ -510,8 +523,11 @@ test('initColorTileFunnel skips sitemap/missing doc, prevents duplicate mount, a
     const card = chip.children[0];
     assert.equal(card.tagName, 'ARTICLE');
     assert.equal(card.className, 'gh-game-chip-card');
-    assert.equal(card.children[0].children[0].getAttribute('aria-hidden'), 'true');
-    assert.equal(card.children[0].children[0].getAttribute('style'), `background-color: ${game.accent};`);
+    assert.equal(card.children[0].children[0].tagName, 'IMG');
+    assert.equal(card.children[0].children[0].getAttribute('src'), game.icon);
+    assert.equal(card.children[0].children[0].getAttribute('alt'), '');
+    assert.equal(card.children[0].children[0].getAttribute('width'), '38');
+    assert.equal(card.children[0].children[0].getAttribute('height'), '38');
     assert.equal(card.children[0].children[1].textContent, game.badge);
     assert.equal(card.children[1].textContent, game.title);
     assert.equal(card.children[2].textContent, game.meta);
@@ -736,7 +752,7 @@ test('funnel integrates with analytics.js for GA4 (beacon) + Mixpanel dual-write
     const selectPromoGa = gtagCalls.filter((call) => call[1] === 'select_promotion').at(-1);
     assert.ok(selectPromoGa);
     assert.equal(selectPromoGa[2].promotion_id, 'funnel_gaming_hub_shelf');
-    assert.equal(selectPromoGa[2].promotion_name, 'Gaming Hub');
+    assert.equal(selectPromoGa[2].promotion_name, 'Two Minute Break');
     assert.equal(selectPromoGa[2].creative_name, gameId);
     assert.equal(selectPromoGa[2].creative_slot, 'game_shelf');
     assert.equal(selectPromoGa[2].affiliation, 'raj_chandra');
