@@ -165,6 +165,9 @@ export function calculateExpectedMarks(input = {}) {
 
 function combineMarks(input) {
   const data = input && typeof input === 'object' ? input : {};
+  // CAT 1 and CAT 2 carry 15 marks each, whether they were written out of 30 or 50.
+  const catMax = Number(data.catMax) === 50 ? 50 : 30;
+  const catWeight = catMax === 50 ? 0.3 : 0.5;
   const cat1 = parseOptionalNumber(data.cat1);
   const cat2 = parseOptionalNumber(data.cat2);
   const da = parseOptionalNumber(data.da);
@@ -175,8 +178,8 @@ function combineMarks(input) {
   const fat = parseOptionalNumber(data.fat);
 
   const invalidFields = [];
-  if (!isInRange(cat1, 0, 30)) invalidFields.push('cat1');
-  if (!isInRange(cat2, 0, 30)) invalidFields.push('cat2');
+  if (!isInRange(cat1, 0, catMax)) invalidFields.push('cat1');
+  if (!isInRange(cat2, 0, catMax)) invalidFields.push('cat2');
   if (!isInRange(da, 0, 30)) invalidFields.push('da');
   if (!isInRange(al, 0, 10)) invalidFields.push('al');
   if (lab !== null && !isInRange(lab, 0, 100)) invalidFields.push('lab');
@@ -186,14 +189,14 @@ function combineMarks(input) {
   if (invalidFields.length > 0) {
     return {
       ok: false,
-      error: 'Enter valid marks within range (CAT/DA 0–30, Additional Learning 0–10, FAT/Lab/J-Comp 0–100).',
+      error: `Enter valid marks within range (${catMax === 50 ? 'CAT 0–50, DA 0–30' : 'CAT/DA 0–30'}, Additional Learning 0–10, FAT/Lab/J-Comp 0–100).`,
       invalidFields,
     };
   }
 
   const hasLab = lab !== null;
   const hasJComp = jComp !== null;
-  const internals = Math.min((cat1 + cat2) * 0.5 + da + al, 60);
+  const internals = Math.min((cat1 + cat2) * catWeight + da + al, 60);
   const tot = internals + fat * 0.4;
 
   const theoryWeight = hasLab && hasJComp ? 0.6 : hasLab || hasJComp ? 0.75 : 1;

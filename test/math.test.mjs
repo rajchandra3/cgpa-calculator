@@ -12,7 +12,7 @@ import {
   calculateExpectedMarks,
   calculateAllSemCgpa,
   calculateTargetCgpa,
-} from '../src/js/math.js';
+} from '../src/js/math.js?v=1';
 
 test('UNIVERSITIES config matches exact grade scales and credits', () => {
   assert.deepEqual(Object.keys(UNIVERSITIES), ['vit', 'anna', 'ktu', 'srm']);
@@ -596,4 +596,37 @@ test('calculateAllSemCgpa accepts the same 39-credit semester as Quick CGPA, and
   assert.equal(calculateAllSemCgpa([{ gpa: 8, credits: 39 }]).ok, true);
   assert.equal(calculateAllSemCgpa([{ gpa: 8, credits: 39.5 }]).ok, false);
   assert.equal(calculateQuickCgpa({ prevCredits: 0, prevCgpa: 0, semCredits: 39, semGpa: 8 }).ok, true);
+});
+
+test('CAT marks out of 50 carry the same 15 marks each as marks out of 30, forwards and in reverse', () => {
+  const rest = { da: 26, al: 2, fat: 85 };
+  for (const extra of [{}, { lab: 80 }, { jComp: 70 }, { lab: 0, jComp: 90 }]) {
+    for (let cat = 0; cat <= 30; cat += 1.5) {
+      const of30 = { ...rest, ...extra, cat1: cat, cat2: 30 - cat };
+      const of50 = { ...rest, ...extra, cat1: (cat * 5) / 3, cat2: ((30 - cat) * 5) / 3, catMax: 50 };
+      assert.deepEqual(calculateExpectedMarks(of50), calculateExpectedMarks(of30));
+      assert.deepEqual(
+        calculateRequiredFat({ ...of50, goal: 70 }),
+        calculateRequiredFat({ ...of30, goal: 70 })
+      );
+    }
+  }
+  assert.equal(calculateExpectedMarks({ cat1: 50, cat2: 50, da: 30, al: 10, fat: 100, catMax: '50' }).marks, 100);
+});
+
+test('CAT scale: exact halves round up, limits follow the scale, and 30 stays the default', () => {
+  // Exact halves (6.045, 6.195, 6.285) that plain float rounding gets wrong.
+  for (const [cat1, expected] of [[0.15, '6.05'], [0.65, '6.20'], [0.95, '6.29']]) {
+    assert.equal(calculateExpectedMarks({ cat1, cat2: 20, da: 0, fat: 0, catMax: 50 }).formatted, expected);
+  }
+  const marks = { cat1: 31, cat2: 50, da: 20, fat: 60 };
+  assert.equal(calculateExpectedMarks({ ...marks, catMax: 50 }).internals, 44.3);
+  for (const catMax of [undefined, '', 30, 40]) {
+    const res = calculateExpectedMarks({ ...marks, catMax });
+    assert.deepEqual(res.invalidFields, ['cat1', 'cat2']);
+    assert.match(res.error, /CAT\/DA 0–30/);
+  }
+  const over = calculateExpectedMarks({ ...marks, cat2: 50.5, catMax: 50 });
+  assert.deepEqual(over.invalidFields, ['cat2']);
+  assert.match(over.error, /CAT 0–50, DA 0–30/);
 });

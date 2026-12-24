@@ -6,7 +6,7 @@ import {
   calculateQuickCgpa,
   calculateRequiredFat,
   calculateTargetCgpa,
-} from './math.js';
+} from './math.js?v=1';
 import {
   ANNOUNCEMENT_BANNER,
   pickNextPromo,
@@ -1454,8 +1454,12 @@ function initApp() {
       if (!hasDraftValues(values)) return;
       setRowCount?.(values.length);
       getRows().forEach((row, rowIndex) => {
-        controlsOf(row).forEach((control, controlIndex) => {
-          writeControl(control, values[rowIndex]?.[controlIndex] ?? '');
+        const controls = controlsOf(row);
+        const saved = values[rowIndex] ?? [];
+        // Drafts saved before the CAT scale existed are one value short at the start.
+        const missing = Math.max(controls.length - saved.length, 0);
+        controls.forEach((control, controlIndex) => {
+          writeControl(control, saved[controlIndex - missing] ?? '');
         });
       });
       isRestoringDraft = true;
@@ -2131,7 +2135,26 @@ function initApp() {
     };
   }
 
+  // The default (30) is the blank option, so an untouched form still counts as empty.
+  const catMaxSelect = document.getElementById('cat-max');
+
+  function applyCatScale() {
+    const catMax = catMaxSelect?.value || '30';
+    for (const [field, name] of [['cat1', 'CAT 1'], ['cat2', 'CAT 2']]) {
+      const input = ecFieldMap[field];
+      if (!input || input.max === catMax) continue;
+      input.max = catMax;
+      document.getElementById(`${field}-hint`).textContent = `Required · 0 to ${catMax}`;
+      document.getElementById(`${field}-error`).textContent = `Enter ${name} marks between 0 and ${catMax}.`;
+      if (input.value === '') continue;
+      if (!input.validity.valid) setControlError(input);
+      else clearErrorState(input);
+    }
+    return catMax;
+  }
+
   function evaluateExpectedMarks({ isSubmit = false } = {}) {
+    const catMax = applyCatScale();
     const inputs = Object.values(ecFieldMap).filter(Boolean);
     const allBlank = inputs.every((el) => !el.validity?.badInput && el.value === '');
 
@@ -2148,6 +2171,7 @@ function initApp() {
     const marks = Object.fromEntries(
       Object.entries(ecFieldMap).map(([key, el]) => [key, readNumberInput(el)])
     );
+    marks.catMax = catMax;
     const findFat = marks.fat === '' && marks.goal !== '';
     const res = findFat ? calculateRequiredFat(marks) : calculateExpectedMarks(marks);
 
@@ -2261,6 +2285,7 @@ function initApp() {
     });
 
     wireResetButton('reset-ec-btn', ecForm, () => {
+      applyCatScale();
       setBanner(ecErrorBanner, '');
       hideResult(ecResultBox, ecValueEl, ecMetaEl, ecNextActionsEl);
       clearPersonalPromo();
