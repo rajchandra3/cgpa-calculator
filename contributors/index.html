@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>try{var s=localStorage.getItem('color-scheme')||localStorage.getItem('ui_theme')||localStorage.getItem('theme');if(s==='light'||s==='dark'){document.querySelector('meta[name="color-scheme"]').content=s;document.documentElement.dataset.theme=s;}}catch(e){}</script>
+
+  <title>Open-Source Student Contributors | CGPA Calculator</title>
+  <meta name="description" content="Meet the student developers and open-source contributors behind CGPA Calculator (1M+ views since 2017 across VIT, Anna University, KTU, and SRMIST), and learn how to ship your first PR.">
+  <meta name="author" content="Raj Chandra">
+  <meta name="robots" content="index, follow">
+  <meta name="google-adsense-account" content="ca-pub-8598751574376549">
+  <link rel="canonical" href="https://cgpa-calculator.rajchandra.me/contributors/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CGPA Calculator">
+  <meta property="og:title" content="Open-Source Student Contributors | CGPA Calculator">
+  <meta property="og:description" content="Meet the college students shipping features and accuracy fixes to CGPA Calculator (1M+ views since 2017), and claim a good first issue.">
+  <meta property="og:url" content="https://cgpa-calculator.rajchandra.me/contributors/">
+  <meta property="og:image" content="https://cgpa-calculator.rajchandra.me/src/images/icons/icon-512x512.png">
+
+  <link rel="icon" type="image/png" href="/src/images/icons/favicon.png">
+  <link rel="apple-touch-icon" sizes="72x72" href="/src/images/icons/icon-72x72.png">
+  <link rel="apple-touch-icon" sizes="96x96" href="/src/images/icons/icon-96x96.png">
+  <link rel="apple-touch-icon" sizes="128x128" href="/src/images/icons/icon-128x128.png">
+  <link rel="apple-touch-icon" sizes="256x256" href="/src/images/icons/icon-256x256.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="/src/images/icons/icon-512x512.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap"></noscript>
+
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    (function(){
+      if (window.__cgpaRedirecting) { window['ga-disable-G-65WDQ61WWG'] = true; window.__cgpaAnalyticsCtx = { suppressed: true }; return; }
+      var isProd = location.hostname === 'cgpa-calculator.rajchandra.me';
+      var isWebdriver = navigator.webdriver === true;
+      var qs = new URLSearchParams(location.search);
+      var isAgentOptOut = qs.has('agent_bypass') || /(?:^|;\s*)rc_analytics_optout=1(?:;|$)/.test(document.cookie || '');
+      var debug = !isProd && !isWebdriver && !isAgentOptOut && qs.get('ga_debug') === '1';
+      var dm = 'browser';
+      try {
+        if ((document.referrer || '').indexOf('android-app://') === 0) dm = 'twa';
+        else if (window.matchMedia && window.matchMedia('(display-mode: window-controls-overlay)').matches) dm = 'pwa_wco';
+        else if (navigator.standalone === true || (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches))) dm = 'pwa_standalone';
+        else if (window.matchMedia && window.matchMedia('(display-mode: minimal-ui)').matches) dm = 'pwa_minimal_ui';
+      } catch(e) {}
+      var isPwa = dm !== 'browser';
+      var rawLaunch = qs.get('pwa_launch') || '';
+      var ls = 'web';
+      var slug = '';
+      if (rawLaunch) {
+        if (rawLaunch.indexOf('shortcut') === 0) {
+          ls = 'shortcut';
+          slug = rawLaunch.indexOf('shortcut_') === 0 ? rawLaunch.slice(9) : '';
+        } else if (rawLaunch === 'homescreen') {
+          ls = 'homescreen';
+        }
+        try {
+          sessionStorage.setItem('cgpa_launch_source', ls);
+          if (slug) sessionStorage.setItem('cgpa_launch_shortcut', slug);
+        } catch(e) {}
+        try {
+          qs.delete('pwa_launch');
+          var rest = qs.toString();
+          history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+        } catch(e) {}
+      } else {
+        try {
+          var cachedLs = sessionStorage.getItem('cgpa_launch_source');
+          if (cachedLs === 'homescreen' || cachedLs === 'shortcut') ls = cachedLs;
+          else if (isPwa) ls = 'homescreen';
+          slug = sessionStorage.getItem('cgpa_launch_shortcut') || '';
+        } catch(e) {
+          if (isPwa) ls = 'homescreen';
+        }
+      }
+      var uni = 'all';
+      var cg = 'contributors';
+      var suppressed = isWebdriver || isAgentOptOut || (!isProd && !debug);
+      window.__cgpaAnalyticsCtx = { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v39', suppressed: suppressed };
+      if (suppressed) { window['ga-disable-G-65WDQ61WWG'] = true; return; }
+      var s = document.createElement('script');
+      s.async = true;
+      s.fetchPriority = 'low';
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-65WDQ61WWG';
+      document.head.appendChild(s);
+      gtag('js', new Date());
+      gtag('set', { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v39' });
+      gtag('set', 'user_properties', { university: uni, ui_version: 'v2', display_mode: dm, launch_mode: dm, is_pwa: isPwa, app_surface: 'app' });
+      var cfg = { content_group: cg };
+      if (debug) { cfg.debug_mode = true; cfg.traffic_type = 'internal'; }
+      gtag('config', 'G-65WDQ61WWG', cfg);
+    })();
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "name": "Open-Source Student Contributors — CGPA Calculator",
+        "url": "https://cgpa-calculator.rajchandra.me/contributors/",
+        "description": "Student contributors and open-source maintainers behind CGPA Calculator across VIT, Anna University, KTU, and SRMIST."
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "CGPA Calculator",
+            "item": "https://cgpa-calculator.rajchandra.me/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Open-Source Contributors",
+            "item": "https://cgpa-calculator.rajchandra.me/contributors/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="stylesheet" href="/src/css/vendor/pico.min.css">
+  <link rel="stylesheet" href="/src/css/app.css?v=31">
+  <link rel="modulepreload" href="/src/js/app.js?v=33">
+  <link rel="modulepreload" href="/src/js/math.js">
+  <link rel="modulepreload" href="/src/js/universities.js">
+</head>
+<body data-page="contributors" data-university="all">
+  <a class="visually-hidden" href="#main-content">Skip to contributors</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <img class="brand-logo" src="/src/images/icons/icon-96x96.png" width="32" height="32" alt="">
+        <span class="brand-title">CGPA Calculator</span>
+      </a>
+      <div class="header-actions">
+        <a id="header-games-link" class="btn btn-subtle btn-games-nav" href="https://games.rajchandra.me/?utm_source=cgpa-calculator&amp;utm_medium=header&amp;utm_campaign=gaming_hub&amp;ref_uni=all" target="_blank" rel="noopener" aria-label="Games on Two Minute Break" title="Two Minute Break">
+          <svg class="btn-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="11" r="0.8" fill="currentColor"/><circle cx="17.5" cy="13" r="0.8" fill="currentColor"/></svg>
+          <span class="btn-label">Games</span>
+        </a>
+        <button type="button" id="theme-toggle-btn" class="btn btn-subtle btn-icon-only theme-toggle-mobile" data-theme-mode="system" aria-label="Theme: System (tap for Light)" title="Theme: System (tap for Light)">
+          <svg data-theme-icon="system" class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+          <svg data-theme-icon="light" class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg data-theme-icon="dark" class="btn-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <label class="visually-hidden" for="theme-selector">Color theme</label>
+        <select id="theme-selector" class="theme-select" aria-label="Color theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main contributors-main">
+    <section class="page-hero contributors-hero">
+      <p class="contributors-eyebrow">Open Source Since 2017 · <span class="stat-num">1M+</span> Views · Zero Framework Bloat</p>
+      <h1>Built With Student Contributors</h1>
+      <p class="hero-trust">Started as <code>vit_grades</code> in a dorm room in <span class="stat-num">2017</span>, CGPA Calculator is intentionally built with plain HTML, CSS, and zero-dependency ES Modules so college students can read the source, run tests with zero <code>npm install</code>, and ship improvements used by students across India.</p>
+      <div class="contributors-cta-row">
+        <a id="contributors-good-first-btn" class="btn btn-primary" data-contribute-action="good_first_issues" href="https://github.com/rajchandra3/cgpa-calculator/labels/good%20first%20issue" target="_blank" rel="noopener noreferrer">Pick a Good First Issue &#8599;</a>
+        <a id="contributors-add-uni-btn" class="btn btn-secondary" data-contribute-action="new_university_issue" href="https://github.com/rajchandra3/cgpa-calculator/issues/new?template=new_university.yml" target="_blank" rel="noopener noreferrer">Add Your University &#8599;</a>
+        <a id="contributors-guide-btn" class="btn btn-subtle" data-contribute-action="contributing_guide" href="https://github.com/rajchandra3/cgpa-calculator/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribution Guide &#8599;</a>
+        <a class="btn btn-subtle" href="/">&#8592; Back to Calculators</a>
+      </div>
+    </section>
+
+    <article class="calculator-shell contributors-shell" aria-labelledby="hall-of-fame-heading">
+      <div class="contributors-section-head">
+        <h2 id="hall-of-fame-heading">Student Contributors Hall of Fame</h2>
+        <p class="panel-desc">Every contributor with a merged Pull Request on <a href="https://github.com/rajchandra3/cgpa-calculator" data-contribute-action="repo" target="_blank" rel="noopener noreferrer">rajchandra3/cgpa-calculator</a> gets permanent attribution here and in the repository README — ready to link on resumes, portfolios, and internship applications.</p>
+      </div>
+
+      <ul class="contributor-grid" aria-label="Merged open-source contributors">
+        <li class="contributor-card">
+          <div class="contributor-card-top">
+            <div class="contributor-identity">
+              <a class="contributor-handle" href="https://github.com/xeyynon" data-contribute-action="contributor_profile" target="_blank" rel="noopener noreferrer">@xeyynon</a>
+              <span class="contributor-name">Surya Pratik</span>
+            </div>
+            <div class="contributor-prs">
+              <a class="contributor-pr-pill" href="https://github.com/rajchandra3/cgpa-calculator/pull/31" data-contribute-action="contributor_pr" target="_blank" rel="noopener noreferrer">PR #31 &#8599;</a>
+            </div>
+          </div>
+          <p class="contributor-impact">Fixed IEEE-754 half-up GPA rounding and exact-<code>10.00</code> Target CGPA boundaries, added Reverse FAT (<code>calculateRequiredFat</code>) on Expected Marks, wired per-college <code>?uni=</code> routing and Target CGPA tabs across Anna University, KTU, and SRM, handled KTU scheme-specific percentages, and added per-tab <code>sessionStorage</code> drafts with Undo.</p>
+        </li>
+
+        <li class="contributor-card">
+          <div class="contributor-card-top">
+            <div class="contributor-identity">
+              <a class="contributor-handle" href="https://github.com/Saad07Khan" data-contribute-action="contributor_profile" target="_blank" rel="noopener noreferrer">@Saad07Khan</a>
+              <span class="contributor-name">Contributor</span>
+            </div>
+            <div class="contributor-prs">
+              <a class="contributor-pr-pill" href="https://github.com/rajchandra3/cgpa-calculator/pull/30" data-contribute-action="contributor_pr" target="_blank" rel="noopener noreferrer">PR #30 &#8599;</a>
+            </div>
+          </div>
+          <p class="contributor-impact">Engineered the zero-layout-shift (CLS) unfilled ad-slot collapse observer (<code>ad-slot-collapse.js</code>) with viewport scroll-anchoring protection and unit tests so pages never jump while students type or read.</p>
+        </li>
+
+        <li class="contributor-card">
+          <div class="contributor-card-top">
+            <div class="contributor-identity">
+              <a class="contributor-handle" href="https://github.com/Nikhila-Dhevi-R" data-contribute-action="contributor_profile" target="_blank" rel="noopener noreferrer">@Nikhila-Dhevi-R</a>
+              <span class="contributor-name">Nikhila Dhevi R</span>
+            </div>
+            <div class="contributor-prs">
+              <a class="contributor-pr-pill" href="https://github.com/rajchandra3/cgpa-calculator/pull/26" data-contribute-action="contributor_pr" target="_blank" rel="noopener noreferrer">PR #26 &#8599;</a>
+              <a class="contributor-pr-pill" href="https://github.com/rajchandra3/cgpa-calculator/pull/27" data-contribute-action="contributor_pr" target="_blank" rel="noopener noreferrer">PR #27 &#8599;</a>
+            </div>
+          </div>
+          <p class="contributor-impact">Scoped Service Worker activation cache cleanup strictly to <code>cgpa-calculator-*</code> with regression tests, and built the <code>&lt;= 360px</code> narrow-phone stacked row layout so grade and credit controls stay legible at <code>16px</code> without triggering iOS Safari auto-zoom.</p>
+        </li>
+
+        <li class="contributor-card contributor-card--maintainer">
+          <div class="contributor-card-top">
+            <div class="contributor-identity">
+              <a class="contributor-handle" href="https://github.com/rajchandra3" data-contribute-action="maintainer_profile" target="_blank" rel="noopener noreferrer">@rajchandra3</a>
+              <span class="contributor-name">Raj Chandra · Creator &amp; Maintainer</span>
+            </div>
+            <div class="contributor-prs">
+              <span class="contributor-pr-pill contributor-pr-pill--muted">Since 2017</span>
+            </div>
+          </div>
+          <p class="contributor-impact">Built the original 2017 VIT GPA &amp; Expected Marks calculator and leads architecture, multi-university expansion, accessibility, and code reviews for student contributors.</p>
+        </li>
+      </ul>
+    </article>
+
+    <section class="calculator-shell contributors-steps-shell" aria-labelledby="how-to-contribute-heading">
+      <h2 id="how-to-contribute-heading">Ship Your First PR in 3 Steps</h2>
+      <p class="panel-desc">No bundler, no framework lock-in, and zero npm packages to install. If you know basic HTML, CSS, or JavaScript — or use an AI coding assistant with our <a href="https://github.com/rajchandra3/cgpa-calculator/blob/main/AGENTS.md" data-contribute-action="agents_guide" target="_blank" rel="noopener noreferrer">AGENTS.md</a> guide — you can run everything locally in under a minute.</p>
+
+      <ol class="contributors-steps-list">
+        <li>
+          <strong>Pick an issue or add your college</strong>
+          <p>Browse open <a href="https://github.com/rajchandra3/cgpa-calculator/labels/good%20first%20issue" data-contribute-action="good_first_issues" target="_blank" rel="noopener noreferrer"><code>good first issue</code></a> tickets, or submit your university's official grading regulation PDF via the <a href="https://github.com/rajchandra3/cgpa-calculator/issues/new?template=new_university.yml" data-contribute-action="new_university_issue" target="_blank" rel="noopener noreferrer">New University template</a>.</p>
+        </li>
+        <li>
+          <strong>Run &amp; test locally (zero dependencies)</strong>
+          <pre class="contributors-code"><code>git clone https://github.com/rajchandra3/cgpa-calculator.git
+cd cgpa-calculator
+python3 -m http.server 8080 --bind 127.0.0.1
+node --test --experimental-test-coverage test/*.test.mjs</code></pre>
+        </li>
+        <li>
+          <strong>Open a Pull Request &amp; get featured</strong>
+          <p>Once all <code>node:test</code> checks pass and your PR merges into <code>main</code>, your handle, PR link, and shipped feature go live on this page and in the GitHub README.</p>
+        </li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p class="footer-copyright"><span>&copy; 2017–<span id="thisYear"></span></span> <a href="https://rajchandra.me?utm_source=cgpa-calculator&amp;utm_medium=footer" target="_blank" rel="noopener">Raj Chandra</a></p>
+    <nav class="footer-links" aria-label="Calculators and resources">
+      <a href="/">VIT CGPA</a>
+      <a href="/college/anna-university.html">Anna University</a>
+      <a href="/college/ktu.html">KTU</a>
+      <a href="/college/srm.html">SRMIST</a>
+      <a href="/contributors/" aria-current="page">Contributors</a>
+      <a href="/sitemap.html">Sitemap</a>
+    </nav>
+    <div class="footer-actions">
+      <button type="button" id="install-app-btn" class="btn btn-subtle btn-install-footer" aria-label="Install App" title="Install App" hidden>
+        <svg class="btn-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Install App</span>
+      </button>
+      <button type="button" id="share-app-btn" class="btn btn-subtle" hidden>Share</button>
+      <a id="footer-games-link" href="https://games.rajchandra.me/?utm_source=cgpa-calculator&amp;utm_medium=footer&amp;utm_campaign=gaming_hub&amp;ref_uni=all" target="_blank" rel="noopener">Two Minute Break</a>
+      <a href="https://www.linkedin.com/in/rajchandra3/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a href="https://github.com/rajchandra3/cgpa-calculator" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </footer>
+
+  <script src="/src/js/analytics.js?v=29" defer fetchpriority="low"></script>
+  <script type="module" src="/src/js/app.js?v=33" fetchpriority="high"></script>
+</body>
+</html>

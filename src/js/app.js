@@ -109,7 +109,8 @@ export function resolvePageUniversity({
   search = '',
   isTargetPage = false,
 } = {}) {
-  if (String(pageType || '').trim().toLowerCase() === 'sitemap') {
+  const normalizedPageType = String(pageType || '').trim().toLowerCase();
+  if (normalizedPageType === 'sitemap' || normalizedPageType === 'contributors') {
     return 'all';
   }
   if (isTargetPage && typeof search === 'string' && search) {
@@ -315,19 +316,22 @@ function applyTargetPageUniversity(config) {
 function initApp() {
   if (typeof window !== 'undefined' && window.__cgpaRedirecting === true) return;
   const pageBootAt = Date.now();
-  const isSitemapPage = document.body?.dataset?.page === 'sitemap';
+  const rawPageType = String(document.body?.dataset?.page || '').trim().toLowerCase();
+  const isSitemapPage = rawPageType === 'sitemap';
+  const isContributorsPage = rawPageType === 'contributors';
+  const isInfoPage = isSitemapPage || isContributorsPage;
   const isTargetPage = Boolean(document.getElementById('target-cgpa-form'));
   const resolvedUniversity = resolvePageUniversity({
     bodyUniversity: document.body?.dataset?.university || 'vit',
-    pageType: isSitemapPage ? 'sitemap' : '',
+    pageType: isInfoPage ? rawPageType : '',
     search: window.location?.search || '',
     isTargetPage,
   });
   if (isTargetPage && document.body) {
     document.body.dataset.university = resolvedUniversity;
   }
-  const analyticsUniversity = isSitemapPage ? 'all' : resolvedUniversity;
-  const config = isSitemapPage
+  const analyticsUniversity = isInfoPage ? 'all' : resolvedUniversity;
+  const config = isInfoPage
     ? { id: 'all', name: 'CGPA Calculator' }
     : getUniversityConfig(resolvedUniversity);
   if (isTargetPage && config.id !== 'vit') {
@@ -350,16 +354,18 @@ function initApp() {
   const shortcutSlug = typeof bootCtx.shortcut_slug === 'string' ? bootCtx.shortcut_slug : '';
   const initialSearchParams = new URLSearchParams(window.location?.search || '');
   const initialTabParam = initialSearchParams.get('tab');
-  const initialRoleTabs = isSitemapPage
+  const initialRoleTabs = isInfoPage
     ? []
     : Array.from(document.querySelectorAll('[role="tab"][data-tab]'))
         .map((btn) => btn.dataset.tab)
         .filter(Boolean);
   let pageTab = isSitemapPage
     ? 'sitemap'
-    : resolveTabId(initialTabParam, initialRoleTabs) ||
-      document.querySelector('.mode-tab[aria-current="page"][data-tab]')?.dataset?.tab ||
-      'sc';
+    : isContributorsPage
+      ? 'contributors'
+      : resolveTabId(initialTabParam, initialRoleTabs) ||
+        document.querySelector('.mode-tab[aria-current="page"][data-tab]')?.dataset?.tab ||
+        'sc';
   const bootContentGroup =
     typeof bootCtx.content_group === 'string' && bootCtx.content_group
       ? bootCtx.content_group
@@ -764,6 +770,13 @@ function initApp() {
     siteFooter.addEventListener('click', (e) => {
       const link = e.target?.closest?.('a[href]');
       if (!link) return;
+      if (link.id === 'footer-contributors-link') {
+        trackEvent('contribute_clicked', {
+          action: 'footer_contributors',
+          university: analyticsUniversity,
+        });
+        return;
+      }
       const href = link.getAttribute('href') || '';
       if (!/^https?:\/\//i.test(href)) return;
       const { linkType, destinationDomain } = classifyOutboundLink(href);
@@ -848,6 +861,35 @@ function initApp() {
         link_text: (link.textContent || '').trim(),
         university: 'all',
       });
+    });
+    return;
+  }
+
+  if (isContributorsPage) {
+    document.addEventListener('click', (e) => {
+      const actionEl = e.target?.closest?.('[data-contribute-action]');
+      if (actionEl) {
+        const action = actionEl.dataset.contributeAction;
+        if (action) {
+          trackEvent('contribute_clicked', {
+            action,
+            university: 'all',
+            placement: 'contributors_page',
+          });
+        }
+        return;
+      }
+      const link = e.target?.closest?.('a[href]');
+      if (!link || link.closest('header.site-header') || link.closest('footer.site-footer')) return;
+      const href = link.getAttribute('href') || '';
+      if (href.startsWith('/')) {
+        trackEvent('sitemap_link_clicked', {
+          link_section: 'contributors_page',
+          destination_path: href,
+          link_text: (link.textContent || '').trim(),
+          university: 'all',
+        });
+      }
     });
     return;
   }

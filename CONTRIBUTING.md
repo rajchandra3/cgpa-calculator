@@ -69,3 +69,14 @@ Because assets are cached via Cloudflare and `serviceWorker.js` (stale-while-rev
 - **Safe DOM Construction**: Always use `document.createElement`, `setAttribute`, `textContent`, and `replaceChildren`. **Never** use `innerHTML`, `outerHTML`, `document.write`, `insertAdjacentHTML`, `eval`, or blocking `alert` / `confirm` / `prompt` dialogs.
 - **FAQ & JSON-LD Parity**: If you edit any visible `<details class="faq-item">` answer on an HTML page, update the matching `FAQPage` JSON-LD `acceptedAnswer.text` in `<head>` so they match 1:1 (enforced by `test/app-structure.test.mjs`).
 - **Grade / Credit Scale Changes**: Include a link to the official university academic regulations in your PR description and add unit tests in `test/math.test.mjs`.
+
+---
+
+## Contributor Recognition & Attribution
+
+Every contributor whose Pull Request is merged to `main` is permanently credited in:
+
+1. **[`README.md`](./README.md)** under **Shipped by Student Contributors** (with your GitHub handle, merged PR link, and a summary of what you shipped).
+2. **Live on [cgpa-calculator.rajchandra.me/contributors/](https://cgpa-calculator.rajchandra.me/contributors/)** and in the right-rail **Contribute** card across calculator pages — giving you a public, verifiable production link for your resume, portfolio, or LinkedIn.
+
+You are welcome to include your entry in `README.md` and `contributors/index.html` as part of your PR, or the maintainer will add it when merging!

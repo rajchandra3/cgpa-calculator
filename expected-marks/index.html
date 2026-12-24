@@ -91,7 +91,7 @@
       var uni = 'vit';
       var cg = 'vit_expected_marks';
       var suppressed = isWebdriver || isAgentOptOut || (!isProd && !debug);
-      window.__cgpaAnalyticsCtx = { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v37', suppressed: suppressed };
+      window.__cgpaAnalyticsCtx = { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v39', suppressed: suppressed };
       if (suppressed) { window['ga-disable-G-65WDQ61WWG'] = true; return; }
       var s = document.createElement('script');
       s.async = true;
@@ -99,7 +99,7 @@
       s.src = 'https://www.googletagmanager.com/gtag/js?id=G-65WDQ61WWG';
       document.head.appendChild(s);
       gtag('js', new Date());
-      gtag('set', { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v37' });
+      gtag('set', { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v39' });
       gtag('set', 'user_properties', { university: uni, ui_version: 'v2', display_mode: dm, launch_mode: dm, is_pwa: isPwa, app_surface: 'app' });
       var cfg = { content_group: cg };
       if (debug) { cfg.debug_mode = true; cfg.traffic_type = 'internal'; }
@@ -163,8 +163,8 @@
   </script>
 
   <link rel="stylesheet" href="/src/css/vendor/pico.min.css">
-  <link rel="stylesheet" href="/src/css/app.css?v=30">
-  <link rel="modulepreload" href="/src/js/app.js?v=32">
+  <link rel="stylesheet" href="/src/css/app.css?v=31">
+  <link rel="modulepreload" href="/src/js/app.js?v=33">
   <link rel="modulepreload" href="/src/js/math.js">
   <link rel="modulepreload" href="/src/js/universities.js">
   <link rel="modulepreload" href="/src/js/promos.js?v=4">
@@ -344,6 +344,7 @@
         <section id="contribute-section" class="side-card contribute-card" aria-labelledby="contribute-heading">
           <h2 id="contribute-heading">Spot an issue? Contribute</h2>
           <p class="side-card-desc">VIT FFCS grade scales, credit rules, or formulas look off? This calculator is open source — report an issue or send a PR on GitHub.</p>
+          <p class="contribute-credits">Recent student contributors: <a href="https://github.com/xeyynon" data-contribute-action="contributor_profile" target="_blank" rel="noopener noreferrer">@xeyynon</a>, <a href="https://github.com/Saad07Khan" data-contribute-action="contributor_profile" target="_blank" rel="noopener noreferrer">@Saad07Khan</a>, <a href="https://github.com/Nikhila-Dhevi-R" data-contribute-action="contributor_profile" target="_blank" rel="noopener noreferrer">@Nikhila-Dhevi-R</a> &middot; <a id="contribute-hall-link" data-contribute-action="contributors_page" href="/contributors/">All contributors &rarr;</a></p>
           <div class="side-card-actions">
             <a id="contribute-repo-link" class="btn btn-secondary" data-contribute-action="repo" href="https://github.com/rajchandra3/cgpa-calculator" target="_blank" rel="noopener noreferrer">Contribute on GitHub &#8599;</a>
             <a id="contribute-issue-link" class="btn btn-subtle" data-contribute-action="issue" href="https://github.com/rajchandra3/cgpa-calculator/issues/new" target="_blank" rel="noopener noreferrer">Report an Issue &#8599;</a>
@@ -387,11 +388,12 @@
       <button type="button" id="share-app-btn" class="btn btn-subtle" hidden>Share</button>
       <a id="footer-games-link" href="https://games.rajchandra.me/?utm_source=cgpa-calculator&amp;utm_medium=footer&amp;utm_campaign=gaming_hub&amp;ref_uni=vit" target="_blank" rel="noopener">Two Minute Break</a>
       <a href="https://www.linkedin.com/in/rajchandra3/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a id="footer-contributors-link" href="/contributors/">Contributors</a>
       <a href="https://github.com/rajchandra3/cgpa-calculator" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </footer>
 
   <script src="/src/js/analytics.js?v=29" defer fetchpriority="low"></script>
-  <script type="module" src="/src/js/app.js?v=32" fetchpriority="high"></script>
+  <script type="module" src="/src/js/app.js?v=33" fetchpriority="high"></script>
 </body>
 </html>

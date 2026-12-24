@@ -95,7 +95,7 @@ test('PWA manifests are valid JSON, reference existing icons, and use non-UTM pw
   }
 });
 
-test('serviceWorker.js uses cgpa-calculator-v38, precaches 27 existing assets including VIT multi-page routes, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=29, app.js?v=32, promos.js?v=4, and color-tile-funnel.js?v=3, and uses SWR + normalized network-first', () => {
+test('serviceWorker.js uses cgpa-calculator-v39, precaches 28 existing assets including VIT multi-page routes, /contributors/, pico.min.css, ads-manager.js?v=28, ad-slot-collapse.js, analytics.js?v=29, app.js?v=33, promos.js?v=4, and color-tile-funnel.js?v=3, and uses SWR + normalized network-first', () => {
   assert.equal(repoFileExists('src/css/vendor/pico.min.css'), true, 'Missing src/css/vendor/pico.min.css on disk');
   assert.equal(repoFileExists('src/js/ads-manager.js'), true, 'Missing src/js/ads-manager.js on disk');
   assert.equal(repoFileExists('src/js/promos.js'), true, 'Missing src/js/promos.js on disk');
@@ -104,7 +104,7 @@ test('serviceWorker.js uses cgpa-calculator-v38, precaches 27 existing assets in
   assert.equal(repoFileExists('src/images/icons/icon-96x96.png'), true, 'Missing src/images/icons/icon-96x96.png on disk');
 
   const swSource = readRepoFile('serviceWorker.js');
-  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v38'/);
+  assert.match(swSource, /const CACHE_NAME = 'cgpa-calculator-v39'/);
   assert.match(swSource, /caches\.delete/);
   assert.match(swSource, /event\.request\.method !== 'GET'/);
   assert.match(swSource, /requestUrl\.pathname\.startsWith\('\/src\/'\)/);
@@ -116,10 +116,10 @@ test('serviceWorker.js uses cgpa-calculator-v38, precaches 27 existing assets in
   assert.ok(arrayMatch, 'PRECACHE_URLS array must exist in serviceWorker.js');
 
   const urls = Array.from(arrayMatch[1].matchAll(/'([^']+)'/g), (m) => m[1]);
-  assert.equal(urls.length, 27);
+  assert.equal(urls.length, 28);
   assert.equal(urls.includes('/src/css/vendor/pico.min.css'), true);
-  assert.equal(urls.includes('/src/css/app.css?v=30'), true);
-  assert.equal(urls.includes('/src/js/app.js?v=32'), true);
+  assert.equal(urls.includes('/src/css/app.css?v=31'), true);
+  assert.equal(urls.includes('/src/js/app.js?v=33'), true);
   assert.equal(urls.includes('/src/js/analytics.js?v=29'), true);
   assert.equal(urls.includes('/src/js/ads-manager.js?v=28'), true);
   assert.equal(urls.includes('/src/js/ad-slot-collapse.js'), true);
@@ -127,6 +127,7 @@ test('serviceWorker.js uses cgpa-calculator-v38, precaches 27 existing assets in
   assert.equal(urls.includes('/expected-marks/'), true);
   assert.equal(urls.includes('/all-semester-cgpa/'), true);
   assert.equal(urls.includes('/target-cgpa/'), true);
+  assert.equal(urls.includes('/contributors/'), true);
   assert.equal(urls.includes('/percentage-converter/'), false);
   assert.equal(urls.includes('/src/js/promos.js?v=4'), true);
   assert.equal(urls.includes('/src/js/color-tile-funnel.js?v=3'), true);
@@ -903,6 +904,7 @@ test('analytics.js suppresses GA4 & Mixpanel on non-prod/webdriver, supports ?ga
 
 test('resolvePageUniversity, detectDisplayMode, and classifyOutboundLink cover all routing, PWA, and outbound branches', () => {
   assert.equal(resolvePageUniversity({ bodyUniversity: 'vit', pageType: 'sitemap' }), 'all');
+  assert.equal(resolvePageUniversity({ bodyUniversity: 'vit', pageType: 'contributors' }), 'all');
   assert.equal(
     resolvePageUniversity({ bodyUniversity: 'vit', search: '?cgpa=8.5&credits=90&uni=anna', isTargetPage: true }),
     'anna'
@@ -1159,6 +1161,7 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
   const commonRequiredIds = [
     'header-games-link',
     'footer-games-link',
+    'footer-contributors-link',
     'theme-selector',
     'install-app-btn',
     'share-app-btn',
@@ -1166,6 +1169,7 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     'announcement-banner',
     'personal-promo-slot',
     'contribute-section',
+    'contribute-hall-link',
     'contribute-repo-link',
     'contribute-issue-link',
     'ad-slot-optin',
@@ -1186,13 +1190,13 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     assert.doesNotMatch(html, /Google\+Sans:wght@[^"']*700/);
     assert.match(html, /Space\+Grotesk/);
     assert.match(html, /\/src\/css\/vendor\/pico\.min\.css/);
-    assert.match(html, /\/src\/css\/app\.css\?v=30/);
-    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=32">/);
+    assert.match(html, /\/src\/css\/app\.css\?v=31/);
+    assert.match(html, /<link rel="modulepreload" href="\/src\/js\/app\.js\?v=33">/);
     assert.match(html, /<link rel="modulepreload" href="\/src\/js\/promos\.js\?v=4">/);
     assert.match(html, /<link rel="modulepreload" href="\/src\/js\/color-tile-funnel\.js\?v=3">/);
     assert.match(html, /<script src="\/src\/js\/analytics\.js\?v=29" defer fetchpriority="low"><\/script>/);
-    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=32" fetchpriority="high"><\/script>/);
-    assert.ok((html.match(/app_version:\s*'v37'/g) || []).length >= 2, `${page.file} must set inline app_version: 'v35'`);
+    assert.match(html, /<script type="module" src="\/src\/js\/app\.js\?v=33" fetchpriority="high"><\/script>/);
+    assert.ok((html.match(/app_version:\s*'v39'/g) || []).length >= 2, `${page.file} must set inline app_version: 'v39'`);
     assert.match(html, /ga-disable-G-65WDQ61WWG/);
     assert.match(html, /navigator\.webdriver === true/);
     assert.match(html, /agent_bypass/);
@@ -1260,6 +1264,11 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
       html,
       /<section id="personal-promo-slot" class="personal-promo"[^>]*hidden><\/section>/
     );
+    assert.match(
+      html,
+      /id="contribute-hall-link"[^>]*data-contribute-action="contributors_page"[^>]*href="\/contributors\/"/
+    );
+    assert.match(html, /class="contribute-credits"[\s\S]*?@xeyynon[\s\S]*?@Saad07Khan[\s\S]*?@Nikhila-Dhevi-R/);
     assert.match(
       html,
       /id="contribute-repo-link"[^>]*data-contribute-action="repo"[^>]*href="https:\/\/github\.com\/rajchandra3\/cgpa-calculator"/
@@ -1355,9 +1364,9 @@ test('all 8 calculator pages (5 VIT routes + 3 college pages) match DOM contract
     }
   }
 
-  // XML sitemap covers all canonical VIT routes + college routes (and excludes removed percentage converter)
+  // XML sitemap covers all canonical VIT routes + college routes + contributors page (and excludes removed percentage converter)
   const sitemapXml = readRepoFile('sitemap.xml');
-  for (const route of ['/', '/quick-cgpa/', '/expected-marks/', '/all-semester-cgpa/', '/target-cgpa/']) {
+  for (const route of ['/', '/quick-cgpa/', '/expected-marks/', '/all-semester-cgpa/', '/target-cgpa/', '/contributors/']) {
     assert.match(sitemapXml, new RegExp(`https:\\/\\/cgpa-calculator\\.rajchandra\\.me${route.replace(/\//g, '\\/')}`));
   }
   assert.doesNotMatch(sitemapXml, /percentage-converter/);
@@ -1381,13 +1390,14 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(sitemapHtml, /<body data-page="sitemap" data-university="all">/);
   assert.match(sitemapHtml, /ga-disable-G-65WDQ61WWG/);
   assert.match(sitemapHtml, /var cg = 'sitemap'/);
-  assert.ok((sitemapHtml.match(/app_version:\s*'v37'/g) || []).length >= 2, 'sitemap.html must set app_version: v37');
+  assert.ok((sitemapHtml.match(/app_version:\s*'v39'/g) || []).length >= 2, 'sitemap.html must set app_version: v39');
   assert.match(sitemapHtml, /navigator\.webdriver === true/);
   assert.match(sitemapHtml, /agent_bypass/);
   assert.match(sitemapHtml, /rc_analytics_optout=1/);
-  assert.match(sitemapHtml, /\/src\/css\/app\.css\?v=30/);
+  assert.match(sitemapHtml, /\/src\/css\/app\.css\?v=31/);
   assert.match(sitemapHtml, /\/src\/js\/analytics\.js\?v=29/);
-  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=32/);
+  assert.match(sitemapHtml, /\/src\/js\/app\.js\?v=33/);
+  assert.match(sitemapHtml, /href="\/contributors\/"/);
   assert.match(
     sitemapHtml,
     /id="header-games-link"[^>]*class="btn btn-subtle btn-games-nav"[^>]*href="https:\/\/games\.rajchandra\.me\/\?utm_source=cgpa-calculator&amp;utm_medium=header&amp;utm_campaign=gaming_hub&amp;ref_uni=all"[^>]*target="_blank" rel="noopener"/
@@ -1409,7 +1419,7 @@ test('VIT /legacy/ Classic UI snapshot exists, uses manual AdSense slots (no Aut
   assert.match(legacyHtml, /ga-disable-G-65WDQ61WWG/);
   assert.match(legacyHtml, /var cg = 'vit_legacy'/);
   assert.match(legacyHtml, /app_surface:\s*'legacy'/);
-  assert.ok((legacyHtml.match(/app_version:\s*'v37'/g) || []).length >= 2, 'legacy/index.html must set app_version: v37');
+  assert.ok((legacyHtml.match(/app_version:\s*'v39'/g) || []).length >= 2, 'legacy/index.html must set app_version: v39');
   assert.match(legacyHtml, /navigator\.webdriver === true/);
   assert.match(legacyHtml, /agent_bypass/);
   assert.match(legacyHtml, /rc_analytics_optout=1/);
@@ -1593,8 +1603,8 @@ test('inline <head> GA4 bootstrap sets PWA surface params before gtag config, st
   assert.equal(dl[setIdx][1].is_pwa, true);
   assert.equal(dl[setIdx][1].launch_source, 'homescreen');
   assert.equal(dl[setIdx][1].app_surface, 'app');
-  assert.equal(dl[setIdx][1].app_version, 'v37');
-  assert.equal(pwaRun.win.__cgpaAnalyticsCtx.app_version, 'v37');
+  assert.equal(dl[setIdx][1].app_version, 'v39');
+  assert.equal(pwaRun.win.__cgpaAnalyticsCtx.app_version, 'v39');
 
   // 2. index.html suppresses gtag.js injection on webdriver, localhost, ?agent_bypass, and rc_analytics_optout=1 (even with ?ga_debug=1)
   const botRun = runInlineScript(indexGaScript, { webdriver: true });
@@ -1739,24 +1749,56 @@ test('src/css/app.css keeps .row-list single-column at all viewports and cleans 
   assert.doesNotMatch(css, /font-weight:\s*700/, 'Google Sans must stay at 400/500 with zero heavy 700 weights');
 });
 
-test('CONTRIBUTING.md, AGENTS.md, CLAUDE.md, and .github issue/PR templates exist and document required checks', () => {
+test('CONTRIBUTING.md, README.md, AGENTS.md, CLAUDE.md, /contributors/ page, and .github issue/PR templates exist and credit student contributors', () => {
   const requiredDocs = [
+    'README.md',
     'CONTRIBUTING.md',
     'AGENTS.md',
     'CLAUDE.md',
+    'contributors/index.html',
     '.github/PULL_REQUEST_TEMPLATE.md',
     '.github/ISSUE_TEMPLATE/bug_report.yml',
     '.github/ISSUE_TEMPLATE/grade_scale_update.yml',
+    '.github/ISSUE_TEMPLATE/new_university.yml',
     '.github/ISSUE_TEMPLATE/config.yml',
   ];
   for (const file of requiredDocs) {
     assert.equal(repoFileExists(file), true, `Missing contributor doc/template: ${file}`);
   }
+  const readme = readRepoFile('README.md');
+  assert.match(readme, /vit_grades/);
+  assert.match(readme, /Shipped by Student Contributors/);
+  assert.match(readme, /@xeyynon/);
+  assert.match(readme, /@Saad07Khan/);
+  assert.match(readme, /@Nikhila-Dhevi-R/);
+  assert.match(readme, /cgpa-calculator\.rajchandra\.me\/contributors\//);
+  assert.match(readme, /node --test --experimental-test-coverage test\/\*\.test\.mjs/);
+
+  const contributorsHtml = readRepoFile('contributors/index.html');
+  assert.match(contributorsHtml, /<body data-page="contributors" data-university="all">/);
+  assert.match(contributorsHtml, /<link rel="canonical" href="https:\/\/cgpa-calculator\.rajchandra\.me\/contributors\/">/);
+  assert.match(contributorsHtml, /var cg = 'contributors'/);
+  assert.ok((contributorsHtml.match(/app_version:\s*'v39'/g) || []).length >= 2);
+  assert.match(contributorsHtml, /\/src\/css\/app\.css\?v=31/);
+  assert.match(contributorsHtml, /\/src\/js\/app\.js\?v=33/);
+  assert.match(contributorsHtml, /\/src\/js\/analytics\.js\?v=29/);
+  assert.match(contributorsHtml, /@xeyynon/);
+  assert.match(contributorsHtml, /@Saad07Khan/);
+  assert.match(contributorsHtml, /@Nikhila-Dhevi-R/);
+  assert.doesNotMatch(contributorsHtml, /class="[^"]*\bad-slot\b/);
+  const contributorsLd = JSON.parse(contributorsHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(Array.isArray(contributorsLd['@graph']), true);
+
+  const newUniTemplate = readRepoFile('.github/ISSUE_TEMPLATE/new_university.yml');
+  assert.match(newUniTemplate, /good first issue/);
+  assert.match(newUniTemplate, /Official Academic Regulations Link/);
+
   const contributing = readRepoFile('CONTRIBUTING.md');
   assert.match(contributing, /AGENTS\.md/);
   assert.match(contributing, /node --test/);
   assert.match(contributing, /serviceWorker\.js/);
   assert.match(contributing, /320×568/);
+  assert.match(contributing, /Contributor Recognition & Attribution/);
 
   const agentsGuide = readRepoFile('AGENTS.md');
   assert.match(agentsGuide, /node --test --experimental-test-coverage test\/\*\.test\.mjs/);

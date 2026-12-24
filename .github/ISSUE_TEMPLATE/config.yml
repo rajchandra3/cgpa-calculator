@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Contributors Hall of Fame (Live Site)
+    url: https://cgpa-calculator.rajchandra.me/contributors/
+    about: See student contributors whose merged PRs power cgpa-calculator.rajchandra.me.
   - name: Student Q&A & University Discussions
     url: https://github.com/rajchandra3/cgpa-calculator/discussions
     about: Ask questions or share feedback in the VIT, Anna University, KTU, and SRMIST discussion threads.

@@ -1,0 +1,60 @@
+name: Add a New University Calculator
+description: Propose or volunteer to build a GPA/CGPA calculator for your university using its official academic regulations
+title: "[New University]: "
+labels: ["enhancement", "good first issue"]
+body:
+  - type: input
+    id: university_name
+    attributes:
+      label: University Full Name & Short Name
+      placeholder: "e.g., Manipal Institute of Technology (MAHE / MIT Manipal)"
+    validations:
+      required: true
+
+  - type: input
+    id: regulation_url
+    attributes:
+      label: Official Academic Regulations Link (Required)
+      description: Link to the official university curriculum PDF, handbook, or grading regulation webpage so grade points and formulas can be verified.
+      placeholder: "https://..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: grade_scale
+    attributes:
+      label: Letter Grades & Grade Points
+      description: List every letter grade and its numeric grade-point value (including fail/arrear/incomplete grades and whether they count in the semester denominator).
+      placeholder: |
+        A+ = 10
+        A  = 9
+        B  = 8
+        C  = 7
+        D  = 6
+        E  = 5
+        F / I = 0
+    validations:
+      required: true
+
+  - type: input
+    id: credit_weights
+    attributes:
+      label: Allowed Course Credit Weights
+      description: Comma-separated course credit values used at your university.
+      placeholder: "e.g., 1, 1.5, 2, 3, 4, 5, 12"
+    validations:
+      required: true
+
+  - type: textarea
+    id: special_rules
+    attributes:
+      label: Percentage Conversion or Special Rules (Optional)
+      description: Does your university specify an official CGPA-to-percentage formula, half-point grades, or special arrear rules?
+      placeholder: "e.g., Official percentage = (CGPA - 0.75) × 10 per R2022 clause 14.3"
+
+  - type: checkboxes
+    id: contributor_intent
+    attributes:
+      label: Would you like to implement this as a Pull Request?
+      options:
+        - label: "Yes — I'd love to open a PR and get featured on the Contributors Hall of Fame!"
