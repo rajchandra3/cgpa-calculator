@@ -8,6 +8,7 @@ import {
   parseOptionalNumber,
   calculateGpa,
   calculateQuickCgpa,
+  calculateRequiredFat,
   calculateExpectedMarks,
   calculateAllSemCgpa,
   calculateTargetCgpa,
@@ -97,6 +98,7 @@ test('calculateGpa computes weighted GPA across VIT, KTU, Anna, SRM and validate
     ok: true,
     gpa: 9.57,
     formatted: '9.57',
+    totalPoints: 67,
     totalCredits: 7,
     courseCount: 2,
     percentage: '95.71',
@@ -111,6 +113,7 @@ test('calculateGpa computes weighted GPA across VIT, KTU, Anna, SRM and validate
     ok: true,
     gpa: 3.33,
     formatted: '3.33',
+    totalPoints: 15,
     totalCredits: 4.5,
     courseCount: 2,
     percentage: '33.33',
@@ -404,11 +407,11 @@ test('calculateAllSemCgpa supports 1..12+ semesters and validates partial/range/
   // Out-of-range rows only
   const rangeOnly = calculateAllSemCgpa([
     { gpa: 10.5, credits: 20 },
-    { gpa: 8.5, credits: 33 },
+    { gpa: 8.5, credits: 40 },
   ]);
   assert.deepEqual(rangeOnly, {
     ok: false,
-    error: 'Semester GPA must be 0–10 and credits must be 0–32.',
+    error: 'Semester GPA must be 0–10 and credits must be 0–39.',
     invalidRows: [0, 1],
   });
 
@@ -419,7 +422,7 @@ test('calculateAllSemCgpa supports 1..12+ semesters and validates partial/range/
   ]);
   assert.deepEqual(mixedInvalid, {
     ok: false,
-    error: 'Enter both GPA (0–10) and credits (0–32) for every entered semester.',
+    error: 'Enter both GPA (0–10) and credits (0–39) for every entered semester.',
     invalidRows: [0, 1],
   });
 });
@@ -481,4 +484,116 @@ test('calculateTargetCgpa computes achievable, already_achieved, impossible, and
   assert.equal(calculateTargetCgpa(null).ok, false);
   assert.equal(calculateTargetCgpa().ok, false);
   assert.equal(calculateTargetCgpa('bad').ok, false);
+});
+
+test('roundToTwo rounds exact halves up despite binary float noise', () => {
+  for (const [points, credits, expected] of [
+    [87, 40, 2.18],
+    [97, 40, 2.43],
+    [343, 40, 8.58],
+    [8.575, 1, 8.58],
+  ]) {
+    assert.equal(roundToTwo(points / credits), expected, `${points}/${credits}`);
+  }
+  // Every whole-number average up to 60 credits agrees with exact integer rounding
+  for (let credits = 1; credits <= 60; credits += 1) {
+    for (let points = 0; points <= credits * 10; points += 1) {
+      const exact = Math.floor((points * 200 + credits) / (2 * credits)) / 100;
+      assert.equal(roundToTwo(points / credits), exact, `${points}/${credits}`);
+    }
+  }
+});
+
+test('calculateTargetCgpa treats a requirement of exactly 10.00 or 0.00 as on the boundary, not past it', () => {
+  // (6.5*140 - 5.1*100)/40 is exactly 10, which float arithmetic lands just above
+  for (const [currentCgpa, completedCredits, targetCgpa, remainingCredits] of [
+    [5.1, 100, 6.5, 40],
+    [6.5, 20, 9.3, 80],
+    [6.6, 60, 8.3, 60],
+  ]) {
+    const res = calculateTargetCgpa({ currentCgpa, completedCredits, targetCgpa, remainingCredits });
+    assert.equal(res.status, 'achievable');
+    assert.equal(res.formatted, '10.00');
+  }
+
+  // Statuses agree with exact integer arithmetic across a grid
+  for (let current = 0; current <= 1000; current += 70) {
+    for (let done = 0; done <= 300; done += 60) {
+      for (let left = 10; left <= 250; left += 40) {
+        for (let target = 0; target <= 1000; target += 50) {
+          const needed = target * (done + left) - current * done;
+          const expected = needed <= 0 ? 'already_achieved' : needed > 1000 * left ? 'impossible' : 'achievable';
+          const res = calculateTargetCgpa({
+            currentCgpa: current / 100,
+            completedCredits: done,
+            targetCgpa: target / 100,
+            remainingCredits: left,
+          });
+          assert.equal(res.status, expected, `${current}/${done}/${target}/${left}`);
+        }
+      }
+    }
+  }
+});
+
+test('calculateTargetCgpa never shows a ceiling equal to a target it calls impossible', () => {
+  const res = calculateTargetCgpa({
+    currentCgpa: 8.99,
+    completedCredits: 200,
+    targetCgpa: 9.2,
+    remainingCredits: 52,
+  });
+  assert.equal(res.status, 'impossible');
+  assert.equal(res.maxPossibleFormatted, '9.19841');
+});
+
+test('calculateRequiredFat: scoring the shown mark reaches the goal, and 0.01 less does not, in all 4 modes', () => {
+  const base = { cat1: 24, cat2: 25, da: 26, al: 0 };
+  for (const extra of [{}, { lab: 80 }, { jComp: 70 }, { lab: 0, jComp: 90 }]) {
+    for (let goal = 50; goal <= 100; goal += 0.5) {
+      const res = calculateRequiredFat({ ...base, ...extra, goal });
+      assert.equal(res.ok, true);
+      if (res.status !== 'achievable') continue;
+      const total = (fat) => {
+        const theory = 50.5 + fat * 0.4;
+        const { lab, jComp } = extra;
+        if (lab !== undefined && jComp !== undefined) return theory * 0.6 + lab * 0.2 + jComp * 0.2;
+        if (lab !== undefined || jComp !== undefined) return theory * 0.75 + (lab ?? jComp) * 0.25;
+        return theory;
+      };
+      assert.ok(total(res.requiredFat) >= goal - 1e-9, `${goal}: ${res.requiredFat}`);
+      assert.ok(res.requiredFat === 0 || total(res.requiredFat - 0.01) < goal + 1e-9, `${goal}: ${res.requiredFat} is not the least`);
+    }
+  }
+});
+
+test('calculateRequiredFat covers exact, already reached, out of reach and invalid input', () => {
+  const marks = { cat1: '30', cat2: '30', da: '30', al: '', lab: '', jComp: '' };
+  assert.deepEqual(calculateRequiredFat({ ...marks, goal: '80' }), {
+    ok: true,
+    status: 'achievable',
+    requiredFat: 50,
+    maxTotalFormatted: '100.00',
+    internals: 60,
+    modeLabel: 'Theory Only (100%)',
+  });
+  assert.equal(calculateRequiredFat({ ...marks, goal: 100 }).requiredFat, 100);
+  assert.equal(calculateRequiredFat({ ...marks, goal: 100 }).status, 'achievable');
+  assert.equal(calculateRequiredFat({ ...marks, goal: 60 }).status, 'already_achieved');
+  const low = calculateRequiredFat({ cat1: 0, cat2: 0, da: 10, goal: 60 });
+  assert.equal(low.status, 'impossible');
+  assert.equal(low.maxTotalFormatted, '50.00');
+  const near = calculateRequiredFat({ ...marks, cat2: 29.99, goal: 100 });
+  assert.equal(near.status, 'impossible');
+  assert.ok(Number(near.maxTotalFormatted) < 100, 'the ceiling must not read as 100.00');
+  assert.deepEqual(calculateRequiredFat({ ...marks, goal: 101 }).invalidFields, ['goal']);
+  assert.deepEqual(calculateRequiredFat({ ...marks, cat1: 40, goal: '' }).invalidFields, ['cat1', 'goal']);
+  assert.equal(calculateRequiredFat().ok, false);
+  assert.equal(calculateRequiredFat(null).ok, false);
+});
+
+test('calculateAllSemCgpa accepts the same 39-credit semester as Quick CGPA, and no more', () => {
+  assert.equal(calculateAllSemCgpa([{ gpa: 8, credits: 39 }]).ok, true);
+  assert.equal(calculateAllSemCgpa([{ gpa: 8, credits: 39.5 }]).ok, false);
+  assert.equal(calculateQuickCgpa({ prevCredits: 0, prevCgpa: 0, semCredits: 39, semGpa: 8 }).ok, true);
 });

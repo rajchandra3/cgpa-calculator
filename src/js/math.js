@@ -5,7 +5,8 @@
  */
 export function roundToTwo(num) {
   if (!Number.isFinite(num)) return 0;
-  const rounded = Math.round((num + Number.EPSILON) * 100) / 100;
+  // toPrecision absorbs binary float noise so exact halves (2.175, 8.575) round up.
+  const rounded = Math.round(Number((num * 100).toPrecision(14))) / 100;
   return rounded === 0 ? 0 : rounded;
 }
 
@@ -95,6 +96,7 @@ export function calculateGpa(rows) {
     ok: true,
     gpa: roundToTwo(raw),
     formatted: formatScore(raw),
+    totalPoints: roundToTwo(totalPoints),
     totalCredits: roundToTwo(totalCredits),
     courseCount,
     percentage: formatScore(raw * 10),
@@ -149,6 +151,19 @@ export function calculateQuickCgpa(input = {}) {
  * and Theory+Lab+J-Comp modes. Zero scores in Lab or J-Comp still activate their weight.
  */
 export function calculateExpectedMarks(input = {}) {
+  const res = combineMarks(input);
+  if (!res.ok) return res;
+  const { rawMarks, internals, modeLabel } = res;
+  return {
+    ok: true,
+    marks: roundToTwo(rawMarks),
+    formatted: formatScore(rawMarks),
+    internals,
+    modeLabel,
+  };
+}
+
+function combineMarks(input) {
   const data = input && typeof input === 'object' ? input : {};
   const cat1 = parseOptionalNumber(data.cat1);
   const cat2 = parseOptionalNumber(data.cat2);
@@ -181,27 +196,60 @@ export function calculateExpectedMarks(input = {}) {
   const internals = Math.min((cat1 + cat2) * 0.5 + da + al, 60);
   const tot = internals + fat * 0.4;
 
-  let netMarks;
-  let modeLabel;
-  if (hasLab && hasJComp) {
-    netMarks = tot * 0.6 + lab * 0.2 + jComp * 0.2;
-    modeLabel = 'Theory + Lab + J-Comp (60% / 20% / 20%)';
-  } else if (hasLab) {
-    netMarks = tot * 0.75 + lab * 0.25;
-    modeLabel = 'Theory + Lab (75% / 25%)';
-  } else if (hasJComp) {
-    netMarks = tot * 0.75 + jComp * 0.25;
-    modeLabel = 'Theory + J-Comp (75% / 25%)';
-  } else {
-    netMarks = tot;
-    modeLabel = 'Theory Only (100%)';
-  }
+  const theoryWeight = hasLab && hasJComp ? 0.6 : hasLab || hasJComp ? 0.75 : 1;
+  const componentWeight = hasLab && hasJComp ? 0.2 : 0.25;
+  const components = ((lab ?? 0) + (jComp ?? 0)) * componentWeight;
+  const netMarks = tot * theoryWeight + components;
+  let modeLabel = 'Theory Only (100%)';
+  if (hasLab && hasJComp) modeLabel = 'Theory + Lab + J-Comp (60% / 20% / 20%)';
+  else if (hasLab) modeLabel = 'Theory + Lab (75% / 25%)';
+  else if (hasJComp) modeLabel = 'Theory + J-Comp (75% / 25%)';
 
   return {
     ok: true,
-    marks: roundToTwo(netMarks),
-    formatted: formatScore(netMarks),
+    rawMarks: netMarks,
     internals: roundToTwo(internals),
+    modeLabel,
+    fatWeight: 0.4 * theoryWeight,
+  };
+}
+
+/**
+ * Work backwards: the FAT marks needed for a chosen course total.
+ * Takes the same marks as calculateExpectedMarks, with `goal` in place of `fat`.
+ */
+export function calculateRequiredFat(input = {}) {
+  const data = input && typeof input === 'object' ? input : {};
+  const goal = parseOptionalNumber(data.goal);
+  const withoutFat = combineMarks({ ...data, fat: 0 });
+  const invalidFields = [...(withoutFat.invalidFields || [])];
+  if (!isInRange(goal, 0, 100)) invalidFields.push('goal');
+  if (invalidFields.length > 0) {
+    return {
+      ok: false,
+      error: withoutFat.error || 'Enter a total between 0 and 100.',
+      invalidFields,
+    };
+  }
+
+  const { rawMarks, fatWeight, internals, modeLabel } = withoutFat;
+  const required = Math.round(((goal - rawMarks) / fatWeight) * 1e9) / 1e9;
+  let status = 'achievable';
+  if (required <= 0) status = 'already_achieved';
+  else if (required > 100) status = 'impossible';
+  // Rounded up, so scoring exactly the shown mark is always enough.
+  const requiredFat = Math.max(Math.ceil(Math.round(required * 1e6) / 1e4) / 100, 0);
+  const maxTotal = rawMarks + 100 * fatWeight;
+  // As in calculateTargetCgpa: never show a ceiling that looks equal to a total it cannot reach.
+  const maxLooksReached = status === 'impossible' && roundToTwo(maxTotal) >= goal;
+  return {
+    ok: true,
+    status,
+    requiredFat,
+    maxTotalFormatted: maxLooksReached
+      ? (Math.floor(maxTotal * 1e5) / 1e5).toFixed(5)
+      : formatScore(maxTotal),
+    internals,
     modeLabel,
   };
 }
@@ -234,7 +282,7 @@ export function calculateAllSemCgpa(semesters) {
       continue;
     }
 
-    if (!isInRange(gpaVal, 0, 10) || !isInRange(creditVal, 0, 32)) {
+    if (!isInRange(gpaVal, 0, 10) || !isInRange(creditVal, 0, 39)) {
       hasOutOfRange = true;
       invalidRows.push(i);
       continue;
@@ -248,11 +296,11 @@ export function calculateAllSemCgpa(semesters) {
   if (invalidRows.length > 0) {
     let error;
     if (hasPartial && hasOutOfRange) {
-      error = 'Enter both GPA (0–10) and credits (0–32) for every entered semester.';
+      error = 'Enter both GPA (0–10) and credits (0–39) for every entered semester.';
     } else if (hasPartial) {
       error = 'Enter both GPA and credits for every entered semester.';
     } else {
-      error = 'Semester GPA must be 0–10 and credits must be 0–32.';
+      error = 'Semester GPA must be 0–10 and credits must be 0–39.';
     }
     return {
       ok: false,
@@ -313,7 +361,10 @@ export function calculateTargetCgpa(input = {}) {
   }
 
   const totalCredits = completedCredits + remainingCredits;
-  const rawRequired = (targetCgpa * totalCredits - currentCgpa * completedCredits) / remainingCredits;
+  const requiredWithNoise =
+    (targetCgpa * totalCredits - currentCgpa * completedCredits) / remainingCredits;
+  // Snap float noise so a requirement of exactly 10 (or 0) is not pushed over the boundary.
+  const rawRequired = Math.round(requiredWithNoise * 1e9) / 1e9;
   const maxPossibleRaw = (currentCgpa * completedCredits + 10 * remainingCredits) / totalCredits;
 
   let status = 'achievable';
@@ -321,6 +372,9 @@ export function calculateTargetCgpa(input = {}) {
   else if (rawRequired > 10) status = 'impossible';
 
   const requiredGpa = rawRequired <= 0 ? 0 : roundToTwo(rawRequired);
+  const maxPossibleCgpa = roundToTwo(maxPossibleRaw);
+  // When the ceiling only looks like the target after rounding, show enough decimals to tell them apart.
+  const maxLooksReached = status === 'impossible' && maxPossibleCgpa >= targetCgpa;
 
   return {
     ok: true,
@@ -329,7 +383,9 @@ export function calculateTargetCgpa(input = {}) {
     formatted: formatScore(requiredGpa),
     rawRequired: roundToTwo(rawRequired),
     totalCredits: roundToTwo(totalCredits),
-    maxPossibleCgpa: roundToTwo(maxPossibleRaw),
-    maxPossibleFormatted: formatScore(maxPossibleRaw),
+    maxPossibleCgpa,
+    maxPossibleFormatted: maxLooksReached
+      ? (Math.floor(maxPossibleRaw * 1e5) / 1e5).toFixed(5)
+      : formatScore(maxPossibleRaw),
   };
 }
