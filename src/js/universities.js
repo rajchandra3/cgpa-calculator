@@ -67,6 +67,24 @@ export const UNIVERSITIES = Object.freeze({
     credits: Object.freeze([1, 2, 3, 4, 5, 6, 7]),
     hasExpectedMarks: false,
   }),
+  // B.E./B.Tech 2021, 2022 and 2025 schemes. The 2018 scheme uses other letters and points.
+  vtu: Object.freeze({
+    id: 'vtu',
+    name: 'VTU',
+    shortName: 'VTU',
+    grades: Object.freeze([
+      Object.freeze({ label: 'O', points: 10 }),
+      Object.freeze({ label: 'A+', points: 9 }),
+      Object.freeze({ label: 'A', points: 8 }),
+      Object.freeze({ label: 'B+', points: 7 }),
+      Object.freeze({ label: 'B', points: 6 }),
+      Object.freeze({ label: 'C', points: 5 }),
+      Object.freeze({ label: 'P', points: 4 }),
+      Object.freeze({ label: 'F / Ab', points: 0 }),
+    ]),
+    credits: Object.freeze([1, 2, 3, 4, 6, 7, 9, 10, 15]),
+    hasExpectedMarks: false,
+  }),
 });
 
 /**

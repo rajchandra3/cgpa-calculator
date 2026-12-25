@@ -13,7 +13,7 @@
  * 2. Set `enabled: true` (or `false` to disable a template without deleting it).
  * 3. Configure `when`:
  *    - `tabs`: array of tab IDs ('sc', 'gc', 'ec', 'fc'), aliases ('gpa', 'cgpa', 'quick-cgpa', 'all-sem', 'expected-marks'), or ['*'].
- *    - `universities`: array of university keys ('vit', 'anna', 'ktu', 'srm') or ['*'] (omit for any university).
+ *    - `universities`: array of university keys ('vit', 'anna', 'ktu', 'srm', 'vtu') or ['*'] (omit for any university).
  *    - `result`: optional numeric bounds `{ gt, gte, lt, lte }` matched against computed GPA / CGPA / expected marks.
  *    - `credits`: optional numeric bounds `{ gt, gte, lt, lte }` matched against computed credits.
  * 4. Set `disclosure`: use 'By Raj Chandra' for own projects or 'Affiliate' for affiliate links

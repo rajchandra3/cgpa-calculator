@@ -5,7 +5,7 @@
 [![Node Tests](https://img.shields.io/badge/Tests-node%3Atest%20(Node%2020%2B)-1f4e79)](#running-tests)
 [![PRs Welcome](https://img.shields.io/badge/Student%20PRs-Welcome-1f4e79)](https://github.com/rajchandra3/cgpa-calculator/labels/good%20first%20issue)
 
-Started in a VIT dorm room in **2017** (originally `vit_grades`) and used **1M+ times** over **9+ years**, **CGPA Calculator** is a fast, offline-capable, open-source suite of GPA, CGPA, Expected Course Marks, and Target CGPA planners for engineering students across **VIT**, **Anna University**, **KTU**, and **SRMIST**.
+Started in a VIT dorm room in **2017** (originally `vit_grades`) and used **1M+ times** over **9+ years**, **CGPA Calculator** is a fast, offline-capable, open-source suite of GPA, CGPA, Expected Course Marks, and Target CGPA planners for engineering students across **VIT**, **Anna University**, **KTU**, **SRMIST**, and **VTU**.
 
 The entire codebase ships as **pure HTML, CSS, and native ES Modules with zero npm runtime dependencies and zero build step** — designed so any college student can clone the repo, understand how it works in 10 minutes, and ship real production improvements used by hundreds of thousands of peers.
 
@@ -23,10 +23,11 @@ The entire codebase ships as **pure HTML, CSS, and native ES Modules with zero n
 | **VIT — Quick CGPA** | [`/quick-cgpa/`](https://cgpa-calculator.rajchandra.me/quick-cgpa/) | Instant cumulative CGPA update with 1-click carry-forward from Semester GPA |
 | **VIT — Expected Course Marks** | [`/expected-marks/`](https://cgpa-calculator.rajchandra.me/expected-marks/) | CAT-1, CAT-2, DA, Additional Learning, Lab & J-Comp weights + **Reverse FAT** (`Total you want` → required FAT marks) |
 | **VIT — All-Semester CGPA** | [`/all-semester-cgpa/`](https://cgpa-calculator.rajchandra.me/all-semester-cgpa/) | Multi-semester (`1`–`12`) credit-weighted CGPA (`0`–`39` credits/sem) |
-| **Target CGPA Planner (All Colleges)** | [`/target-cgpa/`](https://cgpa-calculator.rajchandra.me/target-cgpa/) | Required average GPA across remaining credits (`?uni=vit\|anna\|ktu\|srm`) |
+| **Target CGPA Planner (All Colleges)** | [`/target-cgpa/`](https://cgpa-calculator.rajchandra.me/target-cgpa/) | Required average GPA across remaining credits (`?uni=vit\|anna\|ktu\|srm\|vtu`) |
 | **Anna University** | [`/college/anna-university.html`](https://cgpa-calculator.rajchandra.me/college/anna-university.html) | CBCS 10-point scale (`O` to `C`, `U / RA`), Semester GPA, Quick CGPA, All-Sem & Target CGPA |
 | **KTU (APJ Abdul Kalam Tech Univ)** | [`/college/ktu.html`](https://cgpa-calculator.rajchandra.me/college/ktu.html) | Half-point grade scale (`S / O = 10` down to `P = 5.5`), SGPA, CGPA & Target CGPA |
 | **SRMIST** | [`/college/srm.html`](https://cgpa-calculator.rajchandra.me/college/srm.html) | 10-point SRM credit grading (`O` to `C`, `F / Ab / I`), Semester GPA, CGPA & Target CGPA |
+| **VTU** | [`/college/vtu.html`](https://cgpa-calculator.rajchandra.me/college/vtu.html) | 10-point scale for the 2021, 2022 & 2025 schemes (`O` to `P = 4`, `F / Ab`), SGPA, CGPA & Target CGPA |
 
 ---
 
@@ -68,7 +69,7 @@ node --test --experimental-test-coverage test/*.test.mjs
 
 ## Ways Students Can Contribute
 
-1. **Add Your University Calculator** — Studying at Manipal (MIT), BITS Pilani, VTU, JNTU, Mumbai University, an NIT, or an IIIT? [Open a New University Calculator issue](https://github.com/rajchandra3/cgpa-calculator/issues/new?template=new_university.yml) with your official academic regulations PDF and add your college scale to `src/js/universities.js` + `college/<slug>.html`.
+1. **Add Your University Calculator** — Studying at Manipal (MIT), BITS Pilani, JNTU, Mumbai University, an NIT, or an IIIT? [Open a New University Calculator issue](https://github.com/rajchandra3/cgpa-calculator/issues/new?template=new_university.yml) with your official academic regulations PDF and add your college scale to `src/js/universities.js` + `college/<slug>.html`.
 2. **Pick Up a [`good first issue`](https://github.com/rajchandra3/cgpa-calculator/labels/good%20first%20issue)** — Self-contained enhancements like KTU regulation scheme percentage selectors, or cross-browser/screen-reader polish.
 3. **Keep University Regulations Accurate** — If your college updates credit weights or grading rules for a new batch, [report a Grade Scale Update](https://github.com/rajchandra3/cgpa-calculator/issues/new?template=grade_scale_update.yml).
 4. **Build With or Without AI Coding Agents** — Read **[CONTRIBUTING.md](./CONTRIBUTING.md)** for our human contributor guide, and point Claude Code, Codex, Gemini / Antigravity, Copilot, or Cursor at **[AGENTS.md](./AGENTS.md)** (`CLAUDE.md`) so it follows every cache-busting and DOM-safety contract automatically.
@@ -84,7 +85,7 @@ cgpa-calculator/
 ├── expected-marks/index.html   # VIT Expected Marks + Reverse FAT (/expected-marks/)
 ├── all-semester-cgpa/          # VIT All-Semester CGPA (/all-semester-cgpa/)
 ├── target-cgpa/index.html      # Multi-university Target CGPA Planner (/target-cgpa/?uni=...)
-├── college/                    # Anna University, KTU & SRMIST calculators
+├── college/                    # Anna University, KTU, SRMIST & VTU calculators
 ├── contributors/index.html     # Live Open-Source Student Contributors Hall of Fame
 ├── legacy/                     # Classic VIT v1 UI snapshot (/legacy/)
 ├── src/
@@ -111,5 +112,6 @@ cgpa-calculator/
 - [Anna University Discussions (`Discussion #6`)](https://github.com/rajchandra3/cgpa-calculator/discussions/6)
 - [KTU Discussions (`Discussion #7`)](https://github.com/rajchandra3/cgpa-calculator/discussions/7)
 - [SRMIST Discussions (`Discussion #8`)](https://github.com/rajchandra3/cgpa-calculator/discussions/8)
+- [VTU Discussions (`Discussion #38`)](https://github.com/rajchandra3/cgpa-calculator/discussions/38)
 
 Created in 2017 by **[Raj Chandra](https://rajchandra.me)** and improved alongside open-source student contributors across India.
