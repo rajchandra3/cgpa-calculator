@@ -91,7 +91,7 @@
       var uni = 'vit';
       var cg = 'vit_gpa';
       var suppressed = isWebdriver || isAgentOptOut || (!isProd && !debug);
-      window.__cgpaAnalyticsCtx = { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v39', suppressed: suppressed };
+      window.__cgpaAnalyticsCtx = { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v40', suppressed: suppressed };
       if (suppressed) { window['ga-disable-G-65WDQ61WWG'] = true; return; }
       var s = document.createElement('script');
       s.async = true;
@@ -99,7 +99,7 @@
       s.src = 'https://www.googletagmanager.com/gtag/js?id=G-65WDQ61WWG';
       document.head.appendChild(s);
       gtag('js', new Date());
-      gtag('set', { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v39' });
+      gtag('set', { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v40' });
       gtag('set', 'user_properties', { university: uni, ui_version: 'v2', display_mode: dm, launch_mode: dm, is_pwa: isPwa, app_surface: 'app' });
       var cfg = { content_group: cg };
       if (debug) { cfg.debug_mode = true; cfg.traffic_type = 'internal'; }
@@ -147,7 +147,7 @@
             "name": "How does the VIT Expected Marks calculator handle Theory, Lab, and J-Component?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Theory internals are computed as min((CAT 1 + CAT 2) × 0.5 + Internals/DA + Additional Learning, 60), plus FAT × 0.4. If both Lab and J-Component are entered, the final score weights Theory at 60%, Lab at 20%, and J-Component at 20%. If only Lab or only J-Component is entered, Theory is weighted at 75% and that component at 25%. Leave both blank for theory-only courses."
+              "text": "Theory internals are computed as min((CAT 1 + CAT 2) × 0.5 + Internals/DA + Additional Learning, 60), plus FAT × 0.4. When CAT 1 and CAT 2 are marked out of 50, they count × 0.3 instead of × 0.5. If both Lab and J-Component are entered, the final score weights Theory at 60%, Lab at 20%, and J-Component at 20%. If only Lab or only J-Component is entered, Theory is weighted at 75% and that component at 25%. Leave both blank for theory-only courses."
             }
           },
           {
@@ -185,8 +185,8 @@
 
   <link rel="stylesheet" href="/src/css/vendor/pico.min.css">
   <link rel="stylesheet" href="/src/css/app.css?v=31">
-  <link rel="modulepreload" href="/src/js/app.js?v=33">
-  <link rel="modulepreload" href="/src/js/math.js">
+  <link rel="modulepreload" href="/src/js/app.js?v=34">
+  <link rel="modulepreload" href="/src/js/math.js?v=1">
   <link rel="modulepreload" href="/src/js/universities.js">
   <link rel="modulepreload" href="/src/js/promos.js?v=4">
   <link rel="modulepreload" href="/src/js/color-tile-funnel.js?v=3">
@@ -282,7 +282,7 @@
             </details>
             <details class="faq-item">
               <summary>How does the VIT Expected Marks calculator handle Theory, Lab, and J-Component?</summary>
-              <p>Theory internals are computed as min((CAT 1 + CAT 2) × 0.5 + Internals/DA + Additional Learning, 60), plus FAT × 0.4. If both Lab and J-Component are entered, the final score weights Theory at 60%, Lab at 20%, and J-Component at 20%. If only Lab or only J-Component is entered, Theory is weighted at 75% and that component at 25%. Leave both blank for theory-only courses.</p>
+              <p>Theory internals are computed as min((CAT 1 + CAT 2) × 0.5 + Internals/DA + Additional Learning, 60), plus FAT × 0.4. When CAT 1 and CAT 2 are marked out of 50, they count × 0.3 instead of × 0.5. If both Lab and J-Component are entered, the final score weights Theory at 60%, Lab at 20%, and J-Component at 20%. If only Lab or only J-Component is entered, Theory is weighted at 75% and that component at 25%. Leave both blank for theory-only courses.</p>
             </details>
             <details class="faq-item">
               <summary>Why do VIT students trust this CGPA calculator?</summary>
@@ -373,6 +373,6 @@
   </footer>
 
   <script src="/src/js/analytics.js?v=29" defer fetchpriority="low"></script>
-  <script type="module" src="/src/js/app.js?v=33" fetchpriority="high"></script>
+  <script type="module" src="/src/js/app.js?v=34" fetchpriority="high"></script>
 </body>
 </html>

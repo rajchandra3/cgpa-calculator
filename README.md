@@ -69,7 +69,7 @@ node --test --experimental-test-coverage test/*.test.mjs
 ## Ways Students Can Contribute
 
 1. **Add Your University Calculator** — Studying at Manipal (MIT), BITS Pilani, VTU, JNTU, Mumbai University, an NIT, or an IIIT? [Open a New University Calculator issue](https://github.com/rajchandra3/cgpa-calculator/issues/new?template=new_university.yml) with your official academic regulations PDF and add your college scale to `src/js/universities.js` + `college/<slug>.html`.
-2. **Pick Up a [`good first issue`](https://github.com/rajchandra3/cgpa-calculator/labels/good%20first%20issue)** — Self-contained enhancements like optional `/50` CAT raw-mark conversion, KTU regulation scheme percentage selectors, or cross-browser/screen-reader polish.
+2. **Pick Up a [`good first issue`](https://github.com/rajchandra3/cgpa-calculator/labels/good%20first%20issue)** — Self-contained enhancements like KTU regulation scheme percentage selectors, or cross-browser/screen-reader polish.
 3. **Keep University Regulations Accurate** — If your college updates credit weights or grading rules for a new batch, [report a Grade Scale Update](https://github.com/rajchandra3/cgpa-calculator/issues/new?template=grade_scale_update.yml).
 4. **Build With or Without AI Coding Agents** — Read **[CONTRIBUTING.md](./CONTRIBUTING.md)** for our human contributor guide, and point Claude Code, Codex, Gemini / Antigravity, Copilot, or Cursor at **[AGENTS.md](./AGENTS.md)** (`CLAUDE.md`) so it follows every cache-busting and DOM-safety contract automatically.
 
