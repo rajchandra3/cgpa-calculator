@@ -12,6 +12,7 @@ body:
         - Anna University
         - KTU
         - SRMIST
+        - VTU
         - New University / General Feature
     validations:
       required: true

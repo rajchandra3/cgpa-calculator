@@ -10,7 +10,7 @@ Read this file and `CONTRIBUTING.md` before modifying any code.
 
 - **No bundler, no transpiler, no npm runtime dependencies**: Everything ships directly as static HTML, CSS, and native browser ES modules. Do **not** introduce `package.json` dependencies, TypeScript, Tailwind, or build tools unless explicitly requested by the maintainer.
 - **Key source paths**:
-  - `src/js/universities.js` — frozen university grade scales & credit weights (`vit`, `anna`, `ktu`, `srm`)
+  - `src/js/universities.js` — frozen university grade scales & credit weights (`vit`, `anna`, `ktu`, `srm`, `vtu`)
   - `src/js/math.js` — pure calculation & validation functions (`calculateGpa`, `calculateQuickCgpa`, `calculateExpectedMarks`, `calculateRequiredFat`, `calculateAllSemCgpa`, `calculateTargetCgpa`)
   - `src/js/app.js` — accessible DOM controller, live calculation, query carry-forward prefill, Giscus comments, PWA install/share
   - `src/js/promos.js` — declarative student promo rules (`isSafeHttpUrl` enforced)
@@ -18,7 +18,7 @@ Read this file and `CONTRIBUTING.md` before modifying any code.
   - `src/js/analytics.js` — GA4 & Mixpanel telemetry wrapper (`window.track`)
   - `src/css/app.css` — unlayered stylesheet loaded after `/src/css/vendor/pico.min.css`
   - `index.html`, `quick-cgpa/index.html`, `expected-marks/index.html`, `all-semester-cgpa/index.html`, `target-cgpa/index.html` — VIT multi-page calculator routes
-  - `college/anna-university.html`, `college/ktu.html`, `college/srm.html` — university-specific calculator pages
+  - `college/anna-university.html`, `college/ktu.html`, `college/srm.html`, `college/vtu.html` — university-specific calculator pages
   - `legacy/` — isolated VIT Classic v1 UI snapshot (`noindex, follow`)
   - `serviceWorker.js` — offline precache + stale-while-revalidate / network-first router
 
@@ -43,7 +43,7 @@ Every PR **must** pass `node --test test/*.test.mjs` with **0 failures** and pre
 
 Whenever you edit a versioned static asset (`src/css/app.css`, `src/js/app.js`, `src/js/analytics.js`, `src/js/ads-manager.js`, or `legacy/js/legacy.js`), update **all four** places in the same commit:
 
-1. **HTML references**: Bump `?v=<N>` across **all** referencing HTML files (`index.html`, `quick-cgpa/index.html`, `expected-marks/index.html`, `all-semester-cgpa/index.html`, `target-cgpa/index.html`, `college/anna-university.html`, `college/ktu.html`, `college/srm.html`, `sitemap.html`, and `legacy/index.html` if applicable — check both `<link rel="modulepreload">` and `<script>`).
+1. **HTML references**: Bump `?v=<N>` across **all** referencing HTML files (`index.html`, `quick-cgpa/index.html`, `expected-marks/index.html`, `all-semester-cgpa/index.html`, `target-cgpa/index.html`, `college/anna-university.html`, `college/ktu.html`, `college/srm.html`, `college/vtu.html`, `sitemap.html`, and `legacy/index.html` if applicable — check both `<link rel="modulepreload">` and `<script>`).
 2. **`serviceWorker.js`**: Increment `CACHE_NAME` (`'cgpa-calculator-v<N>'`) and update the matching versioned entry in `PRECACHE_URLS`. Keep cache deletion scoped to `key.startsWith('cgpa-calculator-')`.
 3. **`test/app-structure.test.mjs`**: Update **both** the `serviceWorker.js` precache test (near top of file) **and** the per-page HTML contract loop (`for (const page of pages)`).
 4. **Re-run `node --test test/*.test.mjs`** to confirm nothing missed a version bump.

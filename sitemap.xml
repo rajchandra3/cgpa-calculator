@@ -49,6 +49,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://cgpa-calculator.rajchandra.me/college/vtu.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://cgpa-calculator.rajchandra.me/contributors/</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>

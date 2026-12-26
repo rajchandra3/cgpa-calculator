@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { UNIVERSITIES, getUniversityConfig } from '../src/js/universities.js';
+import { UNIVERSITIES, getUniversityConfig } from '../src/js/universities.js?v=1';
 import {
   roundToTwo,
   formatScore,
@@ -15,7 +15,7 @@ import {
 } from '../src/js/math.js?v=1';
 
 test('UNIVERSITIES config matches exact grade scales and credits', () => {
-  assert.deepEqual(Object.keys(UNIVERSITIES), ['vit', 'anna', 'ktu', 'srm']);
+  assert.deepEqual(Object.keys(UNIVERSITIES), ['vit', 'anna', 'ktu', 'srm', 'vtu']);
 
   assert.equal(UNIVERSITIES.vit.hasExpectedMarks, true);
   assert.equal(UNIVERSITIES.vit.grades.length, 8);
@@ -36,6 +36,13 @@ test('UNIVERSITIES config matches exact grade scales and credits', () => {
   assert.equal(UNIVERSITIES.srm.hasExpectedMarks, false);
   assert.deepEqual(UNIVERSITIES.srm.credits, [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(UNIVERSITIES.srm.grades[6], { label: 'F / Ab / I', points: 0 });
+
+  assert.equal(UNIVERSITIES.vtu.hasExpectedMarks, false);
+  assert.deepEqual(UNIVERSITIES.vtu.credits, [1, 2, 3, 4, 6, 7, 9, 10, 15]);
+  assert.deepEqual(
+    UNIVERSITIES.vtu.grades.map(({ label, points }) => [label, points]),
+    [['O', 10], ['A+', 9], ['A', 8], ['B+', 7], ['B', 6], ['C', 5], ['P', 4], ['F / Ab', 0]]
+  );
 });
 
 test('getUniversityConfig resolves case-insensitively and falls back to vit', () => {
@@ -43,6 +50,7 @@ test('getUniversityConfig resolves case-insensitively and falls back to vit', ()
   assert.equal(getUniversityConfig('ANNA'), UNIVERSITIES.anna);
   assert.equal(getUniversityConfig(' ktu '), UNIVERSITIES.ktu);
   assert.equal(getUniversityConfig('srm'), UNIVERSITIES.srm);
+  assert.equal(getUniversityConfig('VTU'), UNIVERSITIES.vtu);
 
   assert.equal(getUniversityConfig('unknown'), UNIVERSITIES.vit);
   assert.equal(getUniversityConfig('toString'), UNIVERSITIES.vit);
@@ -85,6 +93,29 @@ test('parseOptionalNumber distinguishes blank from zero and invalid inputs', () 
   assert.equal(Number.isNaN(parseOptionalNumber(NaN)), true);
   assert.equal(Number.isNaN(parseOptionalNumber(true)), true);
   assert.equal(Number.isNaN(parseOptionalNumber({})), true);
+});
+
+test('VTU worked examples from regulation table 25OB25.0-1 match', () => {
+  const points = Object.fromEntries(UNIVERSITIES.vtu.grades.map((g) => [g.label, g.points]));
+  const sem = (rows) => calculateGpa(rows.map(([label, credits]) => ({ grade: points[label], credits })));
+  const passedOnly = (rows) => rows.filter(([label]) => label !== 'F / Ab');
+  const first = [['A', 3], ['F / Ab', 3], ['A+', 3], ['F / Ab', 3], ['B', 3], ['C', 1], ['A+', 1], ['B', 2], ['B', 1]];
+  const second = [
+    ['B+', 3], ['A', 3], ['B', 3], ['C', 3], ['A+', 3], ['F / Ab', 1], ['A', 1], ['A+', 2], ['A', 1], ['B', 3], ['B+', 3],
+  ];
+
+  // SGPA keeps failed credits in the total.
+  assert.equal(sem(first).totalCredits, 20);
+  assert.equal(sem(first).formatted, '5.05');
+  assert.equal(sem(second).totalCredits, 26);
+  assert.equal(sem(second).formatted, '6.85');
+
+  // CGPA leaves them out until the course is passed.
+  const cgpa = calculateAllSemCgpa(
+    [first, second].map(passedOnly).map((rows) => ({ gpa: sem(rows).formatted, credits: sem(rows).totalCredits }))
+  );
+  assert.equal(cgpa.totalCredits, 39);
+  assert.equal(cgpa.formatted, '7.15');
 });
 
 test('calculateGpa computes weighted GPA across VIT, KTU, Anna, SRM and validates rows', () => {

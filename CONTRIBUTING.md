@@ -1,6 +1,6 @@
 # Contributing to CGPA Calculator
 
-Thank you for helping improve **CGPA Calculator** (`cgpa-calculator.rajchandra.me`)! This project is open source and used by students across VIT, Anna University, KTU, and SRMIST.
+Thank you for helping improve **CGPA Calculator** (`cgpa-calculator.rajchandra.me`)! This project is open source and used by students across VIT, Anna University, KTU, SRMIST, and VTU.
 
 > **Using an AI coding agent** (Claude Code, Codex, Gemini / Antigravity, Copilot, Cursor)? Point it at **[AGENTS.md](./AGENTS.md)** first — it documents every file contract, cache-buster rule, and test invariant enforced by this repository.
 
@@ -11,7 +11,7 @@ Thank you for helping improve **CGPA Calculator** (`cgpa-calculator.rajchandra.m
 This repository is intentionally **zero-build and zero-npm-dependency**:
 
 - **ES Modules (`src/js/`)**:
-  - `universities.js` — grade-point & credit scales (`vit`, `anna`, `ktu`, `srm`)
+  - `universities.js` — grade-point & credit scales (`vit`, `anna`, `ktu`, `srm`, `vtu`)
   - `math.js` — pure GPA, Quick CGPA, Expected Marks, All-Semester CGPA, and Target CGPA math/validation
   - `app.js` — accessible DOM controller, live calculation, carry-forward prefill, Giscus comments, and PWA hooks
   - `promos.js` — declarative student recommendation banner rules
@@ -20,7 +20,7 @@ This repository is intentionally **zero-build and zero-npm-dependency**:
 - **Styles (`src/css/app.css`)**: Unlayered CSS loaded after `/src/css/vendor/pico.min.css` using CSS `light-dark(...)` tokens. Never wrap `app.css` in `@layer` blocks.
 - **Pages**:
   - VIT multi-page calculators: `index.html` (`/`), `quick-cgpa/index.html`, `expected-marks/index.html`, `all-semester-cgpa/index.html`, `target-cgpa/index.html`
-  - University pages: `college/anna-university.html`, `college/ktu.html`, `college/srm.html`
+  - University pages: `college/anna-university.html`, `college/ktu.html`, `college/srm.html`, `college/vtu.html`
   - Classic VIT v1 UI snapshot: `legacy/`
   - Offline PWA cache: `serviceWorker.js` & `manifest/*.json`
 

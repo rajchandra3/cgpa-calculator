@@ -12,6 +12,7 @@ body:
         - Anna University
         - KTU (APJ Abdul Kalam Technological University)
         - SRMIST
+        - VTU
         - All / Other
     validations:
       required: true
