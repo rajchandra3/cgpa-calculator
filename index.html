@@ -91,7 +91,7 @@
       var uni = 'vit';
       var cg = 'vit_gpa';
       var suppressed = isWebdriver || isAgentOptOut || (!isProd && !debug);
-      window.__cgpaAnalyticsCtx = { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v41', suppressed: suppressed };
+      window.__cgpaAnalyticsCtx = { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v42', suppressed: suppressed };
       if (suppressed) { window['ga-disable-G-65WDQ61WWG'] = true; return; }
       var s = document.createElement('script');
       s.async = true;
@@ -99,7 +99,7 @@
       s.src = 'https://www.googletagmanager.com/gtag/js?id=G-65WDQ61WWG';
       document.head.appendChild(s);
       gtag('js', new Date());
-      gtag('set', { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v41' });
+      gtag('set', { app_surface: 'app', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'v2', content_group: cg, app_version: 'v42' });
       gtag('set', 'user_properties', { university: uni, ui_version: 'v2', display_mode: dm, launch_mode: dm, is_pwa: isPwa, app_surface: 'app' });
       var cfg = { content_group: cg };
       if (debug) { cfg.debug_mode = true; cfg.traffic_type = 'internal'; }
@@ -185,7 +185,7 @@
 
   <link rel="stylesheet" href="/src/css/vendor/pico.min.css">
   <link rel="stylesheet" href="/src/css/app.css?v=31">
-  <link rel="modulepreload" href="/src/js/app.js?v=35">
+  <link rel="modulepreload" href="/src/js/app.js?v=36">
   <link rel="modulepreload" href="/src/js/math.js?v=1">
   <link rel="modulepreload" href="/src/js/universities.js?v=1">
   <link rel="modulepreload" href="/src/js/promos.js?v=4">
@@ -373,6 +373,6 @@
   </footer>
 
   <script src="/src/js/analytics.js?v=29" defer fetchpriority="low"></script>
-  <script type="module" src="/src/js/app.js?v=35" fetchpriority="high"></script>
+  <script type="module" src="/src/js/app.js?v=36" fetchpriority="high"></script>
 </body>
 </html>

@@ -74,7 +74,7 @@
             var uni = 'vit';
             var cg = 'vit_legacy';
             var suppressed = isWebdriver || isAgentOptOut || (!isProd && !debug);
-            window.__cgpaAnalyticsCtx = { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v41', suppressed: suppressed };
+            window.__cgpaAnalyticsCtx = { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, shortcut_slug: slug, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v42', suppressed: suppressed };
             if (suppressed) { window['ga-disable-G-65WDQ61WWG'] = true; return; }
             var s = document.createElement('script');
             s.async = true;
@@ -82,7 +82,7 @@
             s.src = 'https://www.googletagmanager.com/gtag/js?id=G-65WDQ61WWG';
             document.head.appendChild(s);
             gtag('js', new Date());
-            gtag('set', { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v41' });
+            gtag('set', { app_surface: 'legacy', display_mode: dm, is_pwa: isPwa, launch_source: ls, university: uni, ui_version: 'legacy', content_group: cg, app_version: 'v42' });
             gtag('set', 'user_properties', { university: uni, ui_version: 'legacy', display_mode: dm, launch_mode: dm, is_pwa: isPwa, app_surface: 'legacy' });
             var cfg = { content_group: cg };
             if (debug) { cfg.debug_mode = true; cfg.traffic_type = 'internal'; }

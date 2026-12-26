@@ -1519,6 +1519,8 @@ function initApp() {
     return config.id === 'ktu' ? '' : ` · ~${percentage}%`;
   }
 
+  const ROUNDING_NOTE = ' · Rounded to 2 decimal places';
+
   function unfinishedNote(unfinished) {
     if (unfinished.length === 0) return '';
     return unfinished.length === 1
@@ -1698,7 +1700,7 @@ function initApp() {
         gpaValueEl,
         gpaMetaEl,
         res.formatted,
-        `${res.courseCount} ${courseWord} · ${res.totalCredits} credits${percentageNote(res.percentage)}${unfinishedNote(unfinished)}`,
+        `${res.courseCount} ${courseWord} · ${res.totalCredits} credits${percentageNote(res.percentage)}${ROUNDING_NOTE}${unfinishedNote(unfinished)}`,
         { scroll: isSubmit }
       );
       const gpaActions =
@@ -1955,7 +1957,7 @@ function initApp() {
         quickValueEl,
         quickMetaEl,
         res.formatted,
-        `${res.totalCredits} total credits${percentageNote(res.percentage)}`,
+        `${res.totalCredits} total credits${percentageNote(res.percentage)}${ROUNDING_NOTE}`,
         { scroll: isSubmit }
       );
       const quickActions = [
@@ -2428,7 +2430,7 @@ function initApp() {
         allSemValueEl,
         allSemMetaEl,
         res.formatted,
-        `${res.semesterCount} ${semWord} · ${res.totalCredits} credits${percentageNote(res.percentage)}${unfinishedNote(unfinished)}`,
+        `${res.semesterCount} ${semWord} · ${res.totalCredits} credits${percentageNote(res.percentage)}${ROUNDING_NOTE}${unfinishedNote(unfinished)}`,
         { scroll: isSubmit }
       );
       const allSemActions = [
