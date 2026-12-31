@@ -1228,12 +1228,15 @@ function initApp() {
 
   window.addEventListener('popstate', () => {
     const param = new URLSearchParams(window.location.search).get('tab');
-    activateTab(param, {
+    const target = activateTab(param, {
       updateHistory: false,
       scroll: true,
       trackChange: true,
       trigger: 'popstate',
     });
+    if (target && tabButtons.includes(document.activeElement)) {
+      tabMap.get(target).button.focus({ preventScroll: true });
+    }
   });
 
   const activeTab = activateTab(initialTabParam, {
