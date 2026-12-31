@@ -85,6 +85,23 @@ export const UNIVERSITIES = Object.freeze({
     credits: Object.freeze([1, 2, 3, 4, 6, 7, 9, 10, 15]),
     hasExpectedMarks: false,
   }),
+  // MIT Manipal B.Tech 2022, §§4.8 and 4.21. AP is an audit pass, not a zero-point course.
+  manipal: Object.freeze({
+    id: 'manipal',
+    name: 'Manipal',
+    shortName: 'Manipal',
+    grades: Object.freeze([
+      Object.freeze({ label: 'A+', points: 10 }),
+      Object.freeze({ label: 'A', points: 9 }),
+      Object.freeze({ label: 'B', points: 8 }),
+      Object.freeze({ label: 'C', points: 7 }),
+      Object.freeze({ label: 'D', points: 6 }),
+      Object.freeze({ label: 'E', points: 5 }),
+      Object.freeze({ label: 'F / I / DT', points: 0 }),
+    ]),
+    credits: Object.freeze([1, 2, 3, 4, 8, 12, 20]),
+    hasExpectedMarks: false,
+  }),
 });
 
 /**

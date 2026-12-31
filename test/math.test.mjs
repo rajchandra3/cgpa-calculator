@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { UNIVERSITIES, getUniversityConfig } from '../src/js/universities.js?v=1';
+import { UNIVERSITIES, getUniversityConfig } from '../src/js/universities.js?v=2';
 import {
   roundToTwo,
   formatScore,
@@ -16,7 +16,7 @@ import {
 } from '../src/js/math.js?v=2';
 
 test('UNIVERSITIES config matches exact grade scales and credits', () => {
-  assert.deepEqual(Object.keys(UNIVERSITIES), ['vit', 'anna', 'ktu', 'srm', 'vtu']);
+  assert.deepEqual(Object.keys(UNIVERSITIES), ['vit', 'anna', 'ktu', 'srm', 'vtu', 'manipal']);
 
   assert.equal(UNIVERSITIES.vit.hasExpectedMarks, true);
   assert.equal(UNIVERSITIES.vit.grades.length, 8);
@@ -94,6 +94,29 @@ test('parseOptionalNumber distinguishes blank from zero and invalid inputs', () 
   assert.equal(Number.isNaN(parseOptionalNumber(NaN)), true);
   assert.equal(Number.isNaN(parseOptionalNumber(true)), true);
   assert.equal(Number.isNaN(parseOptionalNumber({})), true);
+});
+
+test('Manipal weights courses and semesters by credits, including a zero grade but not a blank row', () => {
+  const points = Object.fromEntries(UNIVERSITIES.manipal.grades.map((g) => [g.label, g.points]));
+  const semester = calculateGpa([
+    { grade: points['A+'], credits: 4 },
+    { grade: points.B, credits: 3 },
+    { grade: points.E, credits: 2 },
+    { grade: points['F / I / DT'], credits: 1 },
+    { grade: '', credits: '' },
+  ]);
+  assert.equal(semester.totalCredits, 10);
+  assert.equal(semester.formatted, '7.40');
+
+  const quick = calculateQuickCgpa({
+    prevCgpa: 8.6, prevCredits: 20, semGpa: semester.formatted, semCredits: semester.totalCredits,
+  });
+  const all = calculateAllSemCgpa([
+    { gpa: 8.6, credits: 20 },
+    { gpa: semester.formatted, credits: semester.totalCredits },
+  ]);
+  assert.equal(quick.formatted, '8.20');
+  assert.equal(all.formatted, quick.formatted);
 });
 
 test('VTU worked examples from regulation table 25OB25.0-1 match', () => {
