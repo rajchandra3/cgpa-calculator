@@ -15,7 +15,7 @@ import {
   renderPersonalPromo,
   resolveAnnouncementBanner,
   resolvePromoAffiliation,
-} from './promos.js?v=4';
+} from './promos.js?v=5';
 import {
   buildGamingHubUrl,
   buildScoreGameNudge,
